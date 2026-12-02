@@ -1,0 +1,2082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A 12-month, 52-week interactive Python, DevOps and authorised DevSecOps daily learning dashboard with Saturday off-days, clickable daily lessons, curated resources, Pomodoro timer, and lab journal.">
+  <title>NIGHTSHIFT // 52-Week Python & DevOps Daily Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#080d12',
+            panel: '#101922',
+            panel2: '#14212b',
+            line: '#243541',
+            neon: '#9ef01a',
+            cyan: '#42d9e8',
+            amber: '#f59e0b',
+            muted: '#91a4b2'
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'sans-serif']
+          },
+          boxShadow: {
+            glow: '0 0 28px rgba(158, 240, 26, 0.12)',
+            cyanGlow: '0 0 24px rgba(66, 217, 232, 0.12)'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { background: #080d12; color: #e6edf3; }
+    .grid-bg {
+      background-image: linear-gradient(rgba(66, 217, 232, 0.045) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(66, 217, 232, 0.045) 1px, transparent 1px);
+      background-size: 34px 34px;
+    }
+    .glass {
+      background: linear-gradient(145deg, rgba(20, 33, 43, 0.96), rgba(12, 20, 27, 0.96));
+      border: 1px solid #243541;
+    }
+    .glass-hover:hover {
+      border-color: rgba(66, 217, 232, 0.45);
+    }
+    .progress-fill { transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+    .scanline {
+      background: linear-gradient(transparent 50%, rgba(0, 0, 0, 0.08) 50%);
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+    ::selection { background: #9ef01a; color: #080d12; }
+    .check:checked + span { text-decoration: line-through; color: #91a4b2; }
+    .focus-ring:focus { outline: 2px solid #9ef01a; outline-offset: 2px; }
+    /* Custom scrollbar for week selector */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #080d12; }
+    ::-webkit-scrollbar-thumb { background: #243541; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #42d9e8; }
+  </style>
+</head>
+<body class="font-sans antialiased">
+<div class="min-h-screen grid-bg flex flex-col">
+
+  <!-- Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 border-b border-line/80 bg-ink/90 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg border border-neon/40 bg-neon/10 flex items-center justify-center text-neon font-mono font-bold shadow-glow">N_</div>
+        <div>
+          <div class="font-mono text-sm tracking-[.18em] text-white">NIGHTSHIFT<span class="text-neon">.LAB</span></div>
+          <div class="text-[10px] text-muted tracking-[.2em] uppercase">52-Week Daily Python · DevOps · DevSecOps</div>
+        </div>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-1 text-xs font-mono">
+        <a class="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-panel2 transition" href="#daily-planner">01. DAILY PLANNER</a>
+        <a class="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-panel2 transition" href="#dashboard">02. TELEMETRY</a>
+        <a class="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-panel2 transition" href="#roadmap">03. ROADMAP</a>
+        <a class="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-panel2 transition" href="#portfolio">04. CAPSTONES</a>
+        <a class="px-3 py-2 rounded-lg text-muted hover:text-white hover:bg-panel2 transition" href="#toolkit">05. TOOLKIT</a>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <button id="exportBtn" title="Export progress & notes as JSON" class="focus-ring text-xs font-mono border border-line rounded-lg px-2.5 py-1.5 text-cyan hover:border-cyan/50 hover:bg-cyan/10 transition">EXPORT JSON</button>
+        <label title="Import progress JSON" class="focus-ring cursor-pointer text-xs font-mono border border-line rounded-lg px-2.5 py-1.5 text-muted hover:text-white hover:border-line transition">
+          IMPORT
+          <input type="file" id="importInput" accept=".json" class="hidden">
+        </label>
+        <button id="resetBtn" class="focus-ring text-xs font-mono border border-line rounded-lg px-2.5 py-1.5 text-muted hover:text-amber hover:border-amber/50 transition">RESET</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Custom Modal / Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="glass rounded-2xl max-w-md w-full p-6 border-amber/40 shadow-2xl">
+      <div class="text-amber font-mono text-xs tracking-widest uppercase">SYSTEM CONFIRMATION</div>
+      <h3 id="confirmTitle" class="text-lg font-semibold text-white mt-2">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-muted mt-2 leading-6">Are you sure you want to proceed?</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button id="confirmCancel" class="focus-ring px-4 py-2 rounded-lg border border-line text-xs font-mono text-muted hover:text-white">CANCEL</button>
+        <button id="confirmOk" class="focus-ring px-4 py-2 rounded-lg bg-amber text-ink font-semibold text-xs font-mono hover:bg-amber/90">CONFIRM RESET</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="top" class="max-w-7xl mx-auto px-4 sm:px-6 pb-24 w-full">
+
+    <!-- Hero & Interactive Focus Timer -->
+    <section class="pt-10 md:pt-14 pb-10 grid lg:grid-cols-[1.25fr_.75fr] gap-8 items-stretch">
+      <div class="flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 rounded-full border border-neon/25 bg-neon/5 px-3 py-1.5 text-xs font-mono text-neon mb-5">
+            <span class="w-1.5 h-1.5 rounded-full bg-neon animate-pulse"></span>
+            52-WEEK SCHEDULE // SATURDAYS OFF (REST & RECHARGE)
+          </div>
+          <h1 class="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.12]">
+            Master Python & DevOps.<br>
+            <span class="text-neon">One focused day at a time.</span>
+          </h1>
+          <p class="mt-4 max-w-2xl text-muted text-sm sm:text-base leading-7">
+            Your complete 365-day interactive workspace. Click any of the <span class="text-white font-medium">52 weeks</span> and <span class="text-white font-medium">6 active study days (Sun–Fri)</span> to unlock curated daily readings, official docs, hands-on lab tasks, and personal engineering journal logs—with <span class="text-amber font-medium">Saturdays off</span> built right into your cadence.
+          </p>
+        </div>
+
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <a href="#daily-planner" class="focus-ring rounded-xl bg-neon text-ink font-semibold px-5 py-3 text-sm hover:bg-[#b8ff50] transition">Jump to Today's Study Lab ↘</a>
+          <button id="jumpCurrentBtn" class="focus-ring rounded-xl border border-cyan/40 bg-cyan/10 text-cyan font-mono text-xs px-4 py-3 hover:bg-cyan/20 transition">
+            RESUME NEXT INCOMPLETE DAY
+          </button>
+        </div>
+      </div>
+
+      <!-- Focus Timer & Session Cadence Widget -->
+      <div class="glass rounded-2xl p-5 shadow-glow relative overflow-hidden flex flex-col justify-between">
+        <div class="absolute inset-0 scanline"></div>
+        <div class="relative">
+          <div class="flex items-center justify-between border-b border-line pb-3">
+            <span class="font-mono text-xs text-cyan">DEEP_WORK_TIMER.SH</span>
+            <span id="timerStatus" class="text-neon text-xs font-mono">● READY (5H TARGET)</span>
+          </div>
+
+          <div class="mt-4 flex items-center justify-between gap-4">
+            <div>
+              <div id="timerDisplay" class="font-mono text-4xl sm:text-5xl font-bold text-white tracking-tight">50:00</div>
+              <div id="timerModeLabel" class="text-xs font-mono text-muted mt-1">BLOCK A: DEEP LEARNING (50m)</div>
+            </div>
+            <div class="flex flex-col gap-2">
+              <button id="timerToggleBtn" class="focus-ring rounded-lg bg-neon text-ink font-mono font-semibold text-xs px-4 py-2 hover:bg-[#b8ff50] transition">START</button>
+              <button id="timerResetBtn" class="focus-ring rounded-lg border border-line text-muted font-mono text-xs px-4 py-1.5 hover:text-white transition">RESET</button>
+            </div>
+          </div>
+
+          <div class="mt-4 flex gap-1.5">
+            <button onclick="setTimerPreset(50, 'BLOCK A: DEEP LEARNING (50m)')" class="focus-ring flex-1 text-[11px] font-mono py-1.5 rounded bg-panel2 border border-line text-muted hover:text-cyan hover:border-cyan/40 transition">50m Focus</button>
+            <button onclick="setTimerPreset(90, 'BLOCK B: HANDS-ON LAB (90m)')" class="focus-ring flex-1 text-[11px] font-mono py-1.5 rounded bg-panel2 border border-line text-muted hover:text-cyan hover:border-cyan/40 transition">90m Build</button>
+            <button onclick="setTimerPreset(10, 'SHORT SCREEN BREAK (10m)')" class="focus-ring flex-1 text-[11px] font-mono py-1.5 rounded bg-panel2 border border-line text-muted hover:text-amber hover:border-amber/40 transition">10m Break</button>
+          </div>
+        </div>
+
+        <div class="relative mt-4 pt-3 border-t border-line/70 flex justify-between text-[11px] font-mono text-muted">
+          <span>14:00–17:00 · LEARN & LAB (3H)</span>
+          <span class="text-cyan">20:00–22:00 · BUILD & LOG (2H)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 01: INTERACTIVE 52-WEEK & DAILY STUDY PLANNER (SATURDAYS OFF) -->
+    <!-- =================================================================== -->
+    <section id="daily-planner" class="scroll-mt-20">
+      <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
+        <div>
+          <p class="text-neon text-xs font-mono tracking-[.2em]">01 / INTERACTIVE DAILY CURRICULUM</p>
+          <h2 class="text-2xl font-semibold mt-1">52-Week & Daily Study Workspace</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-neon/10 text-neon border border-neon/25">SUN–FRI: ACTIVE STUDY (6 DAYS)</span>
+          <span class="px-2.5 py-1 rounded bg-amber/10 text-amber border border-amber/25">SATURDAY: OFF DAY</span>
+        </div>
+      </div>
+
+      <!-- Month Filter Tabs + Horizontal Clickable 52-Week Ribbon -->
+      <div class="glass rounded-2xl p-4 mb-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-line">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono text-muted">FILTER MONTH:</span>
+            <div id="monthPills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="prevWeekBtn" class="focus-ring px-2.5 py-1 rounded border border-line text-xs font-mono text-muted hover:text-white hover:border-cyan/50">◀ PREV WK</button>
+            <button id="nextWeekBtn" class="focus-ring px-2.5 py-1 rounded border border-line text-xs font-mono text-muted hover:text-white hover:border-cyan/50">NEXT WK ▶</button>
+          </div>
+        </div>
+
+        <!-- Clickable Week Grid (Weeks 1 - 52) -->
+        <div id="weekSelectorGrid" class="grid grid-cols-4 sm:grid-cols-8 md:grid-cols-13 gap-1.5 mt-3 max-h-44 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Selected Week Header & 7-Day Interactive Strip (Sun -> Sat) -->
+      <div class="glass rounded-2xl p-5 sm:p-6 shadow-cyanGlow">
+        <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-line">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="activeWeekBadge" class="font-mono text-xs px-2.5 py-0.5 rounded bg-cyan/15 text-cyan border border-cyan/30">WEEK 01 · MONTH 1</span>
+              <span id="activeModuleTag" class="font-mono text-xs px-2.5 py-0.5 rounded bg-panel2 text-muted border border-line">PYTHON FOUNDATIONS</span>
+            </div>
+            <h3 id="activeWeekTitle" class="text-xl sm:text-2xl font-semibold text-white mt-2">Week 01 · Programming Foundations & Setup</h3>
+            <p id="activeWeekSummary" class="text-sm text-muted mt-1 max-w-3xl">Programming basics, interpreter and REPL, first program, debugging, terminal workflow, Python installation and virtual environments.</p>
+          </div>
+
+          <div class="bg-ink/70 border border-line rounded-xl px-4 py-3 min-w-[180px]">
+            <div class="flex justify-between text-xs font-mono">
+              <span class="text-muted">WEEK PROGRESS</span>
+              <span id="weekProgressText" class="text-neon font-semibold">0 / 6 DAYS</span>
+            </div>
+            <div class="h-1.5 bg-line rounded-full mt-2 overflow-hidden">
+              <div id="weekProgressBar" class="progress-fill h-full bg-neon w-0"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7-Day Clickable Tabs: Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday (OFF) -->
+        <div class="mt-5">
+          <div class="text-xs font-mono text-muted mb-2.5">SELECT DAY OF WEEK (CLICK ANY DAY TO VIEW LESSON, LABS & RESOURCES):</div>
+          <div id="dayTabsContainer" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
+        </div>
+
+        <!-- Active Day Deep-Dive Workspace -->
+        <div id="dayDetailWorkspace" class="mt-6 pt-6 border-t border-line"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 02: TELEMETRY & PROGRESS DASHBOARD                          -->
+    <!-- =================================================================== -->
+    <section id="dashboard" class="scroll-mt-24 mt-16">
+      <div class="flex items-end justify-between gap-4 mb-5">
+        <div>
+          <p class="text-neon text-xs font-mono tracking-[.2em]">02 / TELEMETRY & ANALYTICS</p>
+          <h2 class="text-2xl font-semibold mt-1">Year-Long Progress Command Centre</h2>
+        </div>
+        <span class="text-xs text-muted font-mono">AUTO-SAVED LOCALLY</span>
+      </div>
+
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="glass rounded-2xl p-5">
+          <div class="text-muted text-xs font-mono">ACTIVE STUDY DAYS</div>
+          <div class="flex items-end gap-2 mt-3">
+            <span id="statDaysDone" class="text-3xl font-semibold text-white">0</span>
+            <span class="text-muted text-xs mb-1.5">/ 312 days</span>
+          </div>
+          <div class="h-1.5 bg-line rounded-full mt-3 overflow-hidden">
+            <div id="statDaysBar" class="progress-fill h-full bg-neon w-0"></div>
+          </div>
+          <p class="text-[11px] text-muted mt-2">52 weeks × 6 days (Saturdays off)</p>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <div class="text-muted text-xs font-mono">LOGGED STUDY HOURS</div>
+          <div class="flex items-end gap-2 mt-3">
+            <span id="statHoursDone" class="text-3xl font-semibold text-cyan">0</span>
+            <span class="text-muted text-xs mb-1.5">/ 1,560 hrs</span>
+          </div>
+          <p class="text-[11px] text-muted mt-4">5 focused hours per active study day</p>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <div class="text-muted text-xs font-mono">MODULES COMPLETED</div>
+          <div class="flex items-end gap-2 mt-3">
+            <span id="doneModules" class="text-3xl font-semibold text-white">0</span>
+            <span class="text-muted text-xs mb-1.5">/ 32 modules</span>
+          </div>
+          <div class="h-1.5 bg-line rounded-full mt-3 overflow-hidden">
+            <div id="overallBar" class="progress-fill h-full bg-cyan w-0"></div>
+          </div>
+          <p class="text-[11px] text-muted mt-2"><span id="percent">0%</span> curriculum milestone</p>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <div class="text-muted text-xs font-mono">PORTFOLIO BUILDS</div>
+          <div class="flex items-end gap-2 mt-3">
+            <span id="doneProjects" class="text-3xl font-semibold text-white">0</span>
+            <span class="text-muted text-xs mb-1.5">/ 160 builds</span>
+          </div>
+          <p class="text-[11px] text-muted mt-4">5 practical project briefs per module</p>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <div class="text-muted text-xs font-mono">CAPSTONES SHIPPED</div>
+          <div class="flex items-end gap-2 mt-3">
+            <span id="doneCapstones" class="text-3xl font-semibold text-neon">0</span>
+            <span class="text-muted text-xs mb-1.5">/ 10 capstones</span>
+          </div>
+          <p class="text-[11px] text-muted mt-4">Integrated end-to-end systems</p>
+        </div>
+      </div>
+
+      <!-- Daily 5-Hour Cadence Blueprint Reference -->
+      <div class="grid md:grid-cols-2 gap-4 mt-5">
+        <div class="glass rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-neon text-xs font-mono">SESSION A · AFTERNOON DEEP WORK (3 HOURS)</div>
+              <h3 class="text-lg font-semibold mt-0.5">2:00 PM — 5:00 PM</h3>
+            </div>
+            <span class="font-mono text-xs px-2.5 py-1 rounded bg-neon/10 text-neon">180 MIN</span>
+          </div>
+          <div class="mt-4 grid sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-ink/60 rounded-xl p-3 border border-line/60">
+              <div class="font-mono text-cyan">14:00 – 14:30 · Recall & Plan</div>
+              <p class="text-muted mt-1">Review previous notes without peeking; set one clear outcome.</p>
+            </div>
+            <div class="bg-ink/60 rounded-xl p-3 border border-line/60">
+              <div class="font-mono text-cyan">14:30 – 15:30 · Core Study</div>
+              <p class="text-muted mt-1">Read official docs & linked tutorials; write concise summaries.</p>
+            </div>
+            <div class="bg-ink/60 rounded-xl p-3 border border-line/60">
+              <div class="font-mono text-amber">15:30 – 15:40 · Reset Break</div>
+              <p class="text-muted mt-1">Step away from screens, hydrate, stretch.</p>
+            </div>
+            <div class="bg-ink/60 rounded-xl p-3 border border-line/60">
+              <div class="font-mono text-cyan">15:40 – 17:00 · Guided Lab</div>
+              <p class="text-muted mt-1">Execute commands/code from scratch and troubleshoot errors.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-cyan text-xs font-mono">SESSION B · EVENING CONSOLIDATION (2 HOURS)</div>
+              <h3 class="text-lg font-semibold mt-0.5">8:00 PM — 10:00 PM</h3>
+            </div>
+            <span class="font-mono text-xs px-2.5 py-1 rounded bg-cyan/10 text-cyan">120 MIN</span>
+          </div>
+          <div class="mt-4 grid sm:grid-cols-2 gap-3 text-xs">
+            <div class="bg-ink/60 rounded-xl p-3 border border-line/60">
+              <div class="font-mono text-neon">20:00 – 20:15 · Feynman Check</div>
+              <p class="text-muted mt-1">Explain today's architecture or code logic out loud.</p>
+            </div>
+            <div class="bg-ink/60 rounded-xl p-3 border border-line/60">
+              <div class="font-mono text-neon">20:15 – 21:15 · Project Build</div>
+              <p class="text-muted mt-1">Build a portfolio feature or complete today's mini-deliverable.</p>
+            </div>
+            <div class="bg-ink/60 rounded-xl p-3 border border-line/60">
+              <div class="font-mono text-amber">21:15 – 21:25 · Reset Break</div>
+              <p class="text-muted mt-1">Short mental reset before testing and documentation.</p>
+            </div>
+            <div class="bg-ink/60 rounded-xl p-3 border border-line/60">
+              <div class="font-mono text-neon">21:25 – 22:00 · Test & Commit</div>
+              <p class="text-muted mt-1">Run tests, update README, commit to Git, log journal entry.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 03: FULL 32-MODULE CURRICULUM & PORTFOLIO PROJECTS          -->
+    <!-- =================================================================== -->
+    <section id="roadmap" class="scroll-mt-24 mt-16">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="text-neon text-xs font-mono tracking-[.2em]">03 / COMPLETE CURRICULUM & PROJECT BRIEFS</p>
+          <h2 class="text-2xl font-semibold mt-1">12 Months · 32 Modules · 160 Portfolio Builds</h2>
+          <p class="text-muted text-sm mt-1">Inspect any module, jump straight to its scheduled week in the daily planner, and check off your 5 portfolio builds per module.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input id="searchModules" class="focus-ring bg-panel border border-line rounded-lg px-3 py-2 text-sm w-48 sm:w-64 text-white" placeholder="Search topics, tools, security..." aria-label="Search modules">
+          <select id="monthFilter" class="focus-ring bg-panel border border-line rounded-lg px-3 py-2 text-sm text-white">
+            <option value="all">All 12 months</option>
+          </select>
+        </div>
+      </div>
+      <div id="roadmapList" class="mt-6 space-y-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 04: TEN INTEGRATED CAPSTONES & LINKEDIN CHECKLIST           -->
+    <!-- =================================================================== -->
+    <section id="portfolio" class="scroll-mt-24 mt-16">
+      <p class="text-neon text-xs font-mono tracking-[.2em]">04 / SHOW YOUR WORK</p>
+      <h2 class="text-2xl font-semibold mt-1">Ten Integrated Capstone Projects</h2>
+      <p class="text-muted text-sm mt-1 max-w-3xl">Combine skills across Python, Linux, AWS, Docker, CI/CD, Kubernetes, Ansible, Terraform, and Observability. Build locally or in low-cost disposable environments with budget alerts enabled.</p>
+
+      <div id="capstoneList" class="grid md:grid-cols-2 gap-4 mt-6"></div>
+
+      <div class="glass rounded-2xl p-6 mt-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-semibold text-white">LinkedIn & GitHub Publication Readiness Checklist</h3>
+            <p class="text-xs text-muted mt-0.5">Verify every repository meets engineering and security standards before sharing publicly.</p>
+          </div>
+          <span class="font-mono text-xs text-cyan">PUBLIC PORTFOLIO STANDARD</span>
+        </div>
+        <div id="portfolioChecks" class="grid sm:grid-cols-2 gap-3 mt-4"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 05: MONTHLY CHECKPOINTS, TOOLS MATRIX & OFFICIAL DOCS       -->
+    <!-- =================================================================== -->
+    <section id="toolkit" class="scroll-mt-24 mt-16">
+      <p class="text-neon text-xs font-mono tracking-[.2em]">05 / MILESTONES, STACK & OFFICIAL DOCUMENTATION</p>
+      <h2 class="text-2xl font-semibold mt-1">Engineering Checkpoints & Primary Toolkit</h2>
+
+      <!-- Monthly Checkpoints Accordion / Grid -->
+      <div class="glass rounded-2xl p-6 mt-6">
+        <h3 class="font-semibold text-white mb-4 flex items-center gap-2">
+          <span class="text-neon font-mono text-xs">[CHECKPOINTS]</span> What You Should Be Able To Do By Month
+        </h3>
+        <div id="checkpointsGrid" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- Tools Matrix -->
+      <div class="glass rounded-2xl p-6 mt-6 overflow-x-auto">
+        <h3 class="font-semibold text-white mb-4 flex items-center gap-2">
+          <span class="text-cyan font-mono text-xs">[ENVIRONMENT]</span> Tools to Install & Progressive Stack
+        </h3>
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-line font-mono text-xs text-muted">
+              <th class="py-2.5 pr-4">DOMAIN</th>
+              <th class="py-2.5 pr-4 text-neon">START WITH (FOUNDATIONS)</th>
+              <th class="py-2.5 text-cyan">LATER / WHEN NEEDED (SCALE)</th>
+            </tr>
+          </thead>
+          <tbody id="toolsTableBody" class="divide-y divide-line/50 text-muted"></tbody>
+        </table>
+      </div>
+
+      <!-- Curated Official Resources -->
+      <div class="mt-8">
+        <h3 class="font-semibold text-white mb-3">Official Documentation & Learning References</h3>
+        <div id="resourceList" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- SECTION 06: AUTHORISED GREY-BOX SECURITY & COST GUARDRAILS          -->
+    <!-- =================================================================== -->
+    <section class="mt-16">
+      <div class="glass rounded-2xl p-6 md:p-8 border-neon/20">
+        <p class="text-neon text-xs font-mono tracking-[.2em]">06 / PROFESSIONAL PRACTICE & GUARDRAILS</p>
+        <h2 class="text-2xl font-semibold mt-1">Security with permission. Cloud labs with cost control.</h2>
+        <div class="grid md:grid-cols-3 gap-6 mt-5 text-sm text-muted leading-6">
+          <div>
+            <h3 class="text-white font-semibold mb-2">Authorised Grey-Box Security</h3>
+            <p>Practise security assessments strictly inside systems you own, isolated local containers/VMs, or intentionally vulnerable labs (such as OWASP Juice Shop). Focus on threat modelling, least-privilege IAM, secret hygiene, SAST/container scanning, and remediating findings.</p>
+          </div>
+          <div>
+            <h3 class="text-white font-semibold mb-2">Non-Negotiable Boundaries</h3>
+            <p>Never scan, probe, or test external public infrastructure, employer/school networks, or third-party assets without explicit written authorisation. Never commit API keys, tokens, private keys, or <code class="text-cyan">.env</code> files to Git.</p>
+          </div>
+          <div>
+            <h3 class="text-white font-semibold mb-2">Cloud Cost & Cleanup Discipline</h3>
+            <p>Enable AWS MFA and billing alarms before creating cloud resources. Prefer Minikube, Docker, and local Linux VMs whenever possible. Always inspect <code class="text-neon">terraform plan</code> and run <code class="text-amber">terraform destroy</code> immediately after lab sessions.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="border-t border-line mt-16 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs text-muted">
+      <span class="font-mono">NIGHTSHIFT.LAB // 52-WEEK PYTHON, DEVOPS & DEVSECOPS ENGINEERING WORKSPACE</span>
+      <span>Saturdays off · Data saved in browser localStorage · Use Export JSON for backups</span>
+    </footer>
+  </main>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * 1. MASTER CURRICULUM DATA (32 MODULES MAPPED ACROSS 52 WEEKS)
+ * ============================================================================
+ */
+const pythonTopics = [
+  {
+    id: "p0", kind: "PYTHON", month: "Month 1", weeks: [1],
+    title: "Week 01 · Programming Foundations & Python Setup",
+    topics: "Programming basics, algorithms & pseudocode, interpreter and REPL, Python 3 & VS Code setup, terminal workflow, print(), comments, indentation, debugging, PEP 8 naming.",
+    security: "Security mindset, ethics and permission; assets, threats, vulnerabilities and risk; keep testing inside systems you own or have explicit permission to assess.",
+    projects: [
+      "Publish a Python setup and debugging guide with a tested starter repository",
+      "Build a terminal onboarding utility with clear help text and sample output",
+      "Create a receipt or temperature utility with input validation and automated tests",
+      "Write a small algorithm visualiser with an explanatory README",
+      "Publish a beginner Python kata pack with solutions, tests and learning notes"
+    ],
+    resources: [
+      { name: "Python 3 Official Tutorial (Ch 1–2)", url: "https://docs.python.org/3/tutorial/appetite.html", type: "Official Docs" },
+      { name: "Think Python 3e: The Way of the Program", url: "https://greenteapress.com/wp/think-python-3rd-edition/", type: "Book / Guide" },
+      { name: "PEP 8 — Style Guide for Python Code", url: "https://peps.python.org/pep-0008/", type: "Standard" },
+      { name: "VS Code Python Getting Started Tutorial", url: "https://code.visualstudio.com/docs/python/python-tutorial", type: "Lab Setup" }
+    ]
+  },
+  {
+    id: "p1", kind: "PYTHON", month: "Month 1", weeks: [2],
+    title: "Week 02 · Variables, Data Types & Expressions",
+    topics: "Variables, assignment and naming rules; int, float, str, bool and None; type() and casting; arithmetic, comparison, logical operators, precedence, f-strings, type hints and numeric precision.",
+    security: "Validate untrusted user input; separate secrets from configuration; never print or commit sensitive values or hardcoded passwords.",
+    projects: [
+      "Build a CLI unit-converter package with validation and test coverage",
+      "Create a sample-data billing calculator with CSV export",
+      "Publish a marks-summary tool using synthetic data",
+      "Build a configuration validator for malformed values",
+      "Create a numeric-precision demo with examples and tests"
+    ],
+    resources: [
+      { name: "Python Tutorial: Using Python as a Calculator", url: "https://docs.python.org/3/tutorial/introduction.html", type: "Official Docs" },
+      { name: "Python Built-in Types Reference", url: "https://docs.python.org/3/library/stdtypes.html", type: "Reference" },
+      { name: "Automate the Boring Stuff: Python Basics", url: "https://automatetheboringstuff.com/2e/chapter1/", type: "Interactive Book" },
+      { name: "Python Formatted String Literals (f-strings)", url: "https://docs.python.org/3/tutorial/inputoutput.html", type: "Guide" }
+    ]
+  },
+  {
+    id: "p2", kind: "PYTHON", month: "Month 1", weeks: [3],
+    title: "Week 03 · Conditionals, Loops & Control Flow",
+    topics: "Boolean logic, truth tables, if/elif/else nested conditions, while and for loops, range(), break/continue, truthiness, match/case, boundary cases and tracing execution.",
+    security: "Fail closed on invalid decisions; test boundary cases; understand authentication and authorisation logic conceptually.",
+    projects: [
+      "Publish a grade-report CLI with boundary-condition tests",
+      "Build a menu-driven utility that handles invalid input safely",
+      "Create a loop-based batch report generator from synthetic records",
+      "Develop a number-guessing game with difficulty levels",
+      "Publish a control-flow practice suite with trace diagrams"
+    ],
+    resources: [
+      { name: "Python Tutorial: More Control Flow Tools", url: "https://docs.python.org/3/tutorial/controlflow.html", type: "Official Docs" },
+      { name: "Automate the Boring Stuff: Flow Control", url: "https://automatetheboringstuff.com/2e/chapter2/", type: "Interactive Book" },
+      { name: "Python Truth Value Testing Reference", url: "https://docs.python.org/3/library/stdtypes.html#truth-value-testing", type: "Reference" },
+      { name: "PEP 636 — Structural Pattern Matching Tutorial", url: "https://peps.python.org/pep-0636/", type: "Tutorial" }
+    ]
+  },
+  {
+    id: "p3", kind: "PYTHON", month: "Month 1", weeks: [4],
+    title: "Week 04 · Functions & Interface Design",
+    topics: "Define and call functions, parameters and return values vs print, local vs global scope, default/positional/keyword arguments, *args/**kwargs, docstrings, type hints and basic unit tests.",
+    security: "Validate at trust boundaries; use predictable error returns; test permission-checking logic in an isolated toy application.",
+    projects: [
+      "Build a reusable Python utility library with docstrings and type hints",
+      "Create a CLI quiz engine with score reports and tests",
+      "Publish a calculator package separated into tested functions",
+      "Build a reusable input-validation module",
+      "Create a modular task-manager CLI with documented interfaces"
+    ],
+    resources: [
+      { name: "Python Tutorial: Defining Functions", url: "https://docs.python.org/3/tutorial/controlflow.html#defining-functions", type: "Official Docs" },
+      { name: "Python typing — Support for Type Hints", url: "https://docs.python.org/3/library/typing.html", type: "Reference" },
+      { name: "PEP 257 — Docstring Conventions", url: "https://peps.python.org/pep-0257/", type: "Standard" },
+      { name: "Automate the Boring Stuff: Functions", url: "https://automatetheboringstuff.com/2e/chapter3/", type: "Interactive Book" }
+    ]
+  },
+  {
+    id: "p4", kind: "PYTHON", month: "Month 2", weeks: [5],
+    title: "Week 05 · Collections & Text Processing",
+    topics: "Lists, tuples, sets and dictionaries; indexing, slicing, mutability and copying; comprehensions; string methods (split, join, strip); zip, enumerate, sorted, Counter and defaultdict.",
+    security: "Parse untrusted text safely; use allowlists for input filtering; avoid leaking personal information (PII) through logs.",
+    projects: [
+      "Publish a contact-book app using dictionaries and JSON sample data",
+      "Build a CSV inventory tool with search and sorting",
+      "Create a duplicate-record detector with documented matching rules",
+      "Build a word-frequency analyser using synthetic logs",
+      "Publish a privacy-safe student-record reporting tool"
+    ],
+    resources: [
+      { name: "Python Tutorial: Data Structures", url: "https://docs.python.org/3/tutorial/datastructures.html", type: "Official Docs" },
+      { name: "Python collections Module (Counter, defaultdict)", url: "https://docs.python.org/3/library/collections.html", type: "Standard Lib" },
+      { name: "Python String Methods Reference", url: "https://docs.python.org/3/library/stdtypes.html#string-methods", type: "Reference" },
+      { name: "Python Sorting HOW TO", url: "https://docs.python.org/3/howto/sorting.html", type: "Guide" }
+    ]
+  },
+  {
+    id: "p5", kind: "PYTHON", month: "Month 2", weeks: [6],
+    title: "Week 06 · Files, Exceptions & Virtual Environments",
+    topics: "File I/O with context managers (with), pathlib, os and shutil basics; CSV & JSON parsing; try/except/else/finally exceptions; modules, __main__, venv, pip and requirements.txt.",
+    security: "Use safe file permissions and temporary files; understand path traversal defensively; pin dependencies and keep secrets out of files.",
+    projects: [
+      "Build a notes CLI with safe file handling and tests",
+      "Create an expense tracker importing/exporting synthetic CSV data",
+      "Publish a JSON contact store with schema validation",
+      "Build a dry-run file organiser with collision handling",
+      "Create a file audit report tool for permissions and extensions"
+    ],
+    resources: [
+      { name: "Python pathlib — Object-oriented Filesystem Paths", url: "https://docs.python.org/3/library/pathlib.html", type: "Official Docs" },
+      { name: "Python Tutorial: Input and Output & Exceptions", url: "https://docs.python.org/3/tutorial/errors.html", type: "Official Docs" },
+      { name: "Python Packaging User Guide: venv & pip", url: "https://packaging.python.org/en/latest/guides/installing-using-pip-and-virtual-environments/", type: "Official Guide" },
+      { name: "Python json & csv Standard Library Docs", url: "https://docs.python.org/3/library/json.html", type: "Reference" }
+    ]
+  },
+  {
+    id: "p6", kind: "PYTHON", month: "Month 2", weeks: [7],
+    title: "Week 07 · Modules, CLI Tools & HTTP APIs",
+    topics: "argparse command-line interfaces, calling HTTP APIs with requests (status codes, timeouts, retries), JSON & YAML configuration, structured logging, environment variables and scheduling concepts.",
+    security: "Load API keys via environment variables/secret stores; enforce TLS verification, request timeouts, rate limits and safe subprocess argument handling.",
+    projects: [
+      "Build a CLI log analyser with severity summaries",
+      "Create an API status dashboard using a public test endpoint and timeouts",
+      "Publish a JSON/YAML configuration-driven report generator",
+      "Build a folder audit CLI with machine-readable JSON output",
+      "Create a scheduled system-health reporter with logging"
+    ],
+    resources: [
+      { name: "Python argparse — Parser for Command-Line Options", url: "https://docs.python.org/3/library/argparse.html", type: "Official Docs" },
+      { name: "Python Logging HOWTO", url: "https://docs.python.org/3/howto/logging.html", type: "Official Guide" },
+      { name: "Requests: HTTP for Humans Documentation", url: "https://requests.readthedocs.io/en/latest/", type: "Library Docs" },
+      { name: "PyYAML Safe Loading Documentation", url: "https://pyyaml.org/wiki/PyYAMLDocumentation", type: "Reference" }
+    ]
+  },
+  {
+    id: "p7", kind: "PYTHON", month: "Month 2", weeks: [8],
+    title: "Week 08 · OOP, Testing & DevOps Python Readiness",
+    topics: "Object-oriented basics (classes, attributes, methods), subprocess for trusted local commands, pytest/unittest test suites, tracebacks, refactoring into packages and README documentation.",
+    security: "Review dependencies and code; apply least privilege; threat-model your automation CLI and verify zero hard-coded credentials.",
+    projects: [
+      "Publish a modular system-reporting package with tests and CI",
+      "Build a backup inventory checker with dry-run and restore documentation",
+      "Create a configuration linter with clear error messages",
+      "Publish a log-monitoring utility with privacy-safe fixtures",
+      "Build a Python DevOps starter toolkit with README and demo"
+    ],
+    resources: [
+      { name: "Python Tutorial: Classes & OOP", url: "https://docs.python.org/3/tutorial/classes.html", type: "Official Docs" },
+      { name: "pytest Documentation: Get Started", url: "https://docs.pytest.org/en/stable/getting-started.html", type: "Testing Docs" },
+      { name: "Python subprocess — Subprocess Management", url: "https://docs.python.org/3/library/subprocess.html", type: "Security Critical" },
+      { name: "Python Packaging Projects Tutorial", url: "https://packaging.python.org/en/latest/tutorials/packaging-projects/", type: "Packaging" }
+    ]
+  }
+];
+
+const sessions = [
+  {
+    id: "s0", kind: "DEVOPS", month: "Month 3", weeks: [9, 10],
+    title: "Session 01 · Mastering Git & Data Versioning",
+    topics: "Distributed vs centralised VCS; Git three-stage architecture (working dir, staging index, repo); status, add, commit, log, diff, restore, .gitignore; branching strategies; Git LFS & DVC for AI assets.",
+    security: "Commit hygiene, secret scanning, .gitignore discipline, signed-commit concepts, supply-chain integrity and safe dataset versioning.",
+    projects: [
+      "Git learning repository with branching history and contribution guide",
+      "Git LFS demonstration using permitted large assets",
+      "DVC dataset-versioning demo with a small synthetic dataset",
+      "Branching and merge-conflict lab with before/after notes",
+      "Git recovery practice repo showing revert, stash, tags and reflog"
+    ],
+    resources: [
+      { name: "Pro Git Book (Ch 1–3: Basics & Branching)", url: "https://git-scm.com/book/en/v2", type: "Official Book" },
+      { name: "GitHub Skills: Introduction to GitHub", url: "https://skills.github.com/", type: "Interactive Lab" },
+      { name: "Git LFS — Large File Storage Docs", url: "https://git-lfs.com/", type: "Tool Docs" },
+      { name: "DVC (Data Version Control) Get Started", url: "https://dvc.org/doc/start", type: "MLOps Docs" }
+    ]
+  },
+  {
+    id: "s1", kind: "DEVOPS", month: "Month 3", weeks: [11],
+    title: "Session 02 · Advanced Git & GitHub Collaboration",
+    topics: "Initialize & push repositories; GitHub SSH keys & fine-grained tokens; pull requests & code review etiquette; resolving merge conflicts; rebase, cherry-pick, stash, reset, revert, reflog and tags.",
+    security: "Branch protection rules, least-privilege tokens, dependency review, secret-scanning alerts and responsible disclosure etiquette.",
+    projects: [
+      "Public portfolio repo with protected default branch and issue templates",
+      "Pull-request workflow demo with review checklist",
+      "Merge-conflict resolution case study",
+      "Versioned CLI release with changelog and tagged release",
+      "Repository security baseline and secret-handling guide"
+    ],
+    resources: [
+      { name: "Pro Git Book (Ch 6–7: GitHub & Advanced Tools)", url: "https://git-scm.com/book/en/v2/GitHub-Contributing-to-a-Project", type: "Official Book" },
+      { name: "GitHub Docs: Connecting with SSH", url: "https://docs.github.com/en/authentication/connecting-to-github-with-ssh", type: "Security Guide" },
+      { name: "GitHub Docs: Managing Branch Protection Rules", url: "https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches", type: "Governance" },
+      { name: "GitHub Skills: Resolve Merge Conflicts", url: "https://skills.github.com/", type: "Interactive Lab" }
+    ]
+  },
+  {
+    id: "s2", kind: "DEVOPS", month: "Month 3", weeks: [12],
+    title: "Session 03 · Linux Fundamentals I",
+    topics: "Linux distributions, kernel, shell & user space; Filesystem Hierarchy Standard (/, /home, /etc, /var, /tmp, /opt); permissions (rwx, octal, chmod/chown); processes (ps, top, kill, jobs); pipes & redirection.",
+    security: "Users, permissions, process ownership, exposed local services and audit-friendly command execution.",
+    projects: [
+      "Linux command reference with tested Ubuntu examples",
+      "Filesystem permission lab with symbolic and octal modes",
+      "Process and service inspection report on a local machine",
+      "Sample-log pipeline for synthetic events",
+      "Ubuntu home-lab setup guide and security checklist"
+    ],
+    resources: [
+      { name: "Linux Journey: Command Line & Permissions", url: "https://linuxjourney.com/", type: "Interactive Course" },
+      { name: "Ubuntu Server Guide: Introduction & Navigation", url: "https://documentation.ubuntu.com/server/", type: "Official Docs" },
+      { name: "Filesystem Hierarchy Standard (FHS) Overview", url: "https://refspecs.linuxfoundation.org/FHS_3.0/fhs/index.html", type: "Standard" },
+      { name: "Linux man-pages Project", url: "https://man7.org/linux/man-pages/", type: "Reference" }
+    ]
+  },
+  {
+    id: "s3", kind: "DEVOPS", month: "Month 4", weeks: [13, 14],
+    title: "Session 04 · Linux Fundamentals II (Power User)",
+    topics: "Text processing with grep, sed and awk; locating binaries/files with find, locate, which; users, groups and sudoers; apt/dnf package management; systemd & journalctl; disk & memory (df, du, free, lsblk).",
+    security: "Defensive log review, sudo least privilege, patch hygiene, suspicious configuration awareness and systemd service hardening.",
+    projects: [
+      "Log analysis toolkit using grep, sed and awk",
+      "Disk-usage audit report with threshold explanations",
+      "Service health and journal review runbook",
+      "Linux package inventory and patch-status report",
+      "Defensive Linux baseline checklist"
+    ],
+    resources: [
+      { name: "GNU Grep & Awk User Guides", url: "https://www.gnu.org/software/gawk/manual/gawk.html", type: "Official Manual" },
+      { name: "Ubuntu Server: Package Management & Systemd", url: "https://documentation.ubuntu.com/server/explanation/software/about-package-management/", type: "Official Docs" },
+      { name: "DigitalOcean: How To Use Systemctl & Journalctl", url: "https://www.digitalocean.com/community/tutorials/how-to-use-systemctl-to-manage-systemd-services-and-units", type: "Tutorial" },
+      { name: "CIS Ubuntu Linux Benchmark Overview", url: "https://www.cisecurity.org/benchmark/ubuntu_linux", type: "Hardening" }
+    ]
+  },
+  {
+    id: "s4", kind: "DEVOPS", month: "Month 4", weeks: [15],
+    title: "Session 05 · Shell Scripting Foundations",
+    topics: "Shebangs, executable permissions, variables & environment; quoting rules (single vs double quotes, escaping); if/case/test; for/while read/until loops; functions, positional args and exit codes.",
+    security: "Safe variable quoting, input validation, restricted script permissions, avoiding eval on untrusted strings and careful secret handling.",
+    projects: [
+      "Bash system-information utility with argument validation",
+      "Batch file inventory script with safe path handling",
+      "CSV summary script with exit codes and test fixtures",
+      "Backup helper with dry-run, logging and restore instructions",
+      "Linux maintenance toolkit for safe documented operations"
+    ],
+    resources: [
+      { name: "GNU Bash Reference Manual", url: "https://www.gnu.org/software/bash/manual/", type: "Official Manual" },
+      { name: "ShellCheck — Shell Script Static Analysis Tool", url: "https://www.shellcheck.net/", type: "Linter / Tool" },
+      { name: "Google Shell Style Guide", url: "https://google.github.io/styleguide/shellguide.html", type: "Best Practices" },
+      { name: "Bash Hackers Wiki / Defensive Bash Programming", url: "https://tldp.org/LDP/abs/html/", type: "Guide" }
+    ]
+  },
+  {
+    id: "s5", kind: "DEVOPS", month: "Month 4", weeks: [16],
+    title: "Session 06 · Shell Scripting: Filesystems & Performance",
+    topics: "Automate filesystem archiving & audits; safe temporary files (mktemp) & dry-run modes; monitor CPU, memory and disk utilisation; threshold-based alerting; timestamped logs and edge-case testing.",
+    security: "File integrity checks (sha256sum), safe backup permissions, log retention, alert design and detecting unexpected resource spikes in your lab.",
+    projects: [
+      "Filesystem automation and performance-reporting suite",
+      "Disk threshold monitor with configurable alert levels",
+      "Backup and integrity-verification workflow for a sample directory",
+      "CPU/memory/disk snapshot logger with trend report",
+      "Combined health-check script with failure scenarios and recovery steps"
+    ],
+    resources: [
+      { name: "Linux Performance Observability Tools (Brendan Gregg)", url: "https://www.brendangregg.com/linuxperf.html", type: "Reference" },
+      { name: "GNU Coreutils: File & Disk Utilities", url: "https://www.gnu.org/software/coreutils/manual/", type: "Manual" },
+      { name: "Cron & Systemd Timers Scheduling Guide", url: "https://documentation.ubuntu.com/server/how-to/software/cron/", type: "Official Docs" },
+      { name: "ShellCheck Wiki: Common Quoting & Safety Pitfalls", url: "https://www.shellcheck.net/wiki/", type: "Security" }
+    ]
+  },
+  {
+    id: "s6", kind: "DEVOPS", month: "Month 5", weeks: [17, 18],
+    title: "Session 07 · Networking Fundamentals",
+    topics: "IPv4 addressing, public/private CIDRs, subnet masks & subnetting; LAN, WAN, routing, gateways, NAT & firewalls; OSI & TCP/IP models; TCP, UDP, ICMP, HTTP/HTTPS, SSH & DNS; VPC subnet planning.",
+    security: "Network trust boundaries, DNS security concepts, TLS handshakes, firewall default-deny policies, segmentation and packet-flow diagrams.",
+    projects: [
+      "Network topology diagram with subnet plan and rationale",
+      "CIDR/subnetting calculator with unit tests",
+      "DNS troubleshooting report using approved public resolvers",
+      "VPC public/private subnet and routing design diagram",
+      "Network observability runbook using local commands (ip, ss, dig, curl)"
+    ],
+    resources: [
+      { name: "Cloudflare Learning Center: What is Networking & DNS?", url: "https://www.cloudflare.com/learning/network-layer/what-is-a-computer-network/", type: "Interactive Guide" },
+      { name: "Kurose & Ross Computer Networking Companion", url: "https://gaia.cs.umass.edu/kurose_ross/index.php", type: "Textbook Resource" },
+      { name: "Linux iproute2 (ip, ss) Cheat Sheet", url: "https://access.redhat.com/sites/default/files/attachments/rh_ip_command_cheatsheet_1214_jcs_print.pdf", type: "Reference" },
+      { name: "Subnetting & CIDR Visual Calculator Guide", url: "https://www.rfc-editor.org/rfc/rfc4632", type: "RFC Standard" }
+    ]
+  },
+  {
+    id: "s7", kind: "DEVOPS", month: "Month 5", weeks: [19, 20],
+    title: "Session 08 · AWS Global Infrastructure & EC2",
+    topics: "AWS Regions, Availability Zones & edge locations; Shared Responsibility Model; IAM users, roles, policies & MFA; EC2 launch, AMIs, key pairs, security groups, EBS volumes, snapshots, IMDSv2, Golden AMIs & SSM.",
+    security: "IAM least privilege, root MFA, security group ingress restriction, IMDSv2 enforcement, encrypted EBS volumes, patch management and CloudTrail audit logs.",
+    projects: [
+      "AWS secure EC2 baseline architecture and checklist",
+      "IAM least-privilege policy design exercise",
+      "Disposable EC2 deployment report with cleanup evidence",
+      "EBS encryption, snapshots and backup design note",
+      "Golden AMI and Systems Manager runbook for a lab account"
+    ],
+    resources: [
+      { name: "AWS Well-Architected Framework: Security Pillar", url: "https://docs.aws.amazon.com/wellarchitected/latest/security-pillar/welcome.html", type: "Architecture" },
+      { name: "AWS IAM User Guide: Best Practices", url: "https://docs.aws.amazon.com/IAM/latest/UserGuide/best-practices.html", type: "Security Docs" },
+      { name: "Amazon EC2 User Guide & IMDSv2", url: "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/concepts.html", type: "Official Docs" },
+      { name: "AWS Budgets: Setting Billing Alerts", url: "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html", type: "Cost Control" }
+    ]
+  },
+  {
+    id: "s8", kind: "DEVOPS", month: "Month 6", weeks: [21, 22],
+    title: "Session 09 · Advanced AWS Services & Cloud Architecture",
+    topics: "AWS network security layers (Security Groups vs NACLs); Elastic Load Balancing (ALB/NLB); Auto Scaling groups & health checks; Amazon S3 storage classes, versioning & policies; CloudWatch metrics/alarms; ECS containers.",
+    security: "S3 Block Public Access, server-side encryption (SSE-S3/KMS), secure ALB TLS termination, CloudWatch anomaly alerts and ECS task IAM roles.",
+    projects: [
+      "AWS reference architecture for a load-balanced sample service",
+      "S3 data-lake layout with encryption and versioning",
+      "CloudWatch dashboard and alarm design",
+      "ECS container deployment in a disposable lab",
+      "Secure dataset/model-serving design with access controls and cost estimate"
+    ],
+    resources: [
+      { name: "Amazon VPC User Guide: Security Groups & NACLs", url: "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Security.html", type: "Official Docs" },
+      { name: "Amazon S3 Security Best Practices", url: "https://docs.aws.amazon.com/AmazonS3/latest/userguide/security-best-practices.html", type: "Security Docs" },
+      { name: "Elastic Load Balancing & Auto Scaling Docs", url: "https://docs.aws.amazon.com/elasticloadbalancing/latest/userguide/what-is-load-balancing.html", type: "Official Docs" },
+      { name: "Amazon ECS Developer Guide", url: "https://docs.aws.amazon.com/AmazonECS/latest/developerguide/Welcome.html", type: "Containers" }
+    ]
+  },
+  {
+    id: "s9", kind: "DEVOPS", month: "Month 6", weeks: [23],
+    title: "Session 10 · Python for Infrastructure Automation I",
+    topics: "Translate Bash scripts into cross-platform Python; os, pathlib and shutil automation; safe subprocess execution with exit-code inspection; virtual environments, pip lockfiles and portable error logging.",
+    security: "Safe file operations, avoiding shell=True injection in subprocess, dependency pinning, input validation and zero hard-coded credentials.",
+    projects: [
+      "Python rewrite of the shell health reporter",
+      "Python disk-usage and filesystem audit CLI",
+      "CSV machine-inventory report using synthetic data",
+      "Dry-run file organiser with allowlisted paths",
+      "Tested subprocess wrapper for a trusted local utility"
+    ],
+    resources: [
+      { name: "Python shutil — High-level File Operations", url: "https://docs.python.org/3/library/shutil.html", type: "Official Docs" },
+      { name: "Python subprocess Security Considerations", url: "https://docs.python.org/3/library/subprocess.html#security-considerations", type: "Security" },
+      { name: "Boto3 (AWS SDK for Python) Quickstart", url: "https://boto3.amazonaws.com/v1/documentation/api/latest/guide/quickstart.html", type: "Cloud SDK" },
+      { name: "Real Python / Official Python CLI & Automation Guides", url: "https://docs.python.org/3/howto/argparse.html", type: "Tutorial" }
+    ]
+  },
+  {
+    id: "s10", kind: "DEVOPS", month: "Month 6", weeks: [24],
+    title: "Session 11 · Python for Automation II (CLIs & APIs)",
+    topics: "Maintainable package layouts; multi-command CLIs with argparse; resilient REST API clients with requests (timeouts, exponential backoff retries, status validation); JSON/YAML config parsing and structured JSON logs.",
+    security: "API token injection via environment/secret managers, safe yaml.safe_load(), structured audit logs, retry limits and redacting secrets from logs.",
+    projects: [
+      "CLI log analyser with argparse, JSON output and pytest",
+      "Public test API monitor with timeout and retry limits",
+      "YAML-driven configuration audit tool",
+      "Scheduled backup verification report with structured logs",
+      "Packaged automation CLI released on GitHub with demo"
+    ],
+    resources: [
+      { name: "Python argparse Subcommands Tutorial", url: "https://docs.python.org/3/library/argparse.html#sub-commands", type: "Official Docs" },
+      { name: "urllib3 / Requests Retry & Timeout Patterns", url: "https://requests.readthedocs.io/en/latest/user/advanced/#timeouts", type: "Best Practices" },
+      { name: "OWASP Secrets Management Cheat Sheet", url: "https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html", type: "Security" },
+      { name: "Python JSON & Logging Cookbook", url: "https://docs.python.org/3/howto/logging-cookbook.html", type: "Guide" }
+    ]
+  },
+  {
+    id: "s11", kind: "DEVOPS", month: "Month 7", weeks: [25, 26],
+    title: "Session 12 · Docker & Production Dockerfiles",
+    topics: "Virtualisation vs containerisation; Docker client, daemon & registries; image layers, caching & container lifecycle; multi-stage Dockerfiles, .dockerignore; containerising a FastAPI inference/API service.",
+    security: "Image provenance, minimal base images (slim/distroless), non-root USER directives, pinned dependencies, Trivy image scanning and no secrets in build layers.",
+    projects: [
+      "Containerised Python API with reproducible build instructions",
+      "Multi-stage Dockerfile for a Python service",
+      "Non-root image with health endpoint and hardening notes",
+      "Docker build/run guide with pinned dependencies",
+      "FastAPI mock inference endpoint container"
+    ],
+    resources: [
+      { name: "Docker Official Get Started Guide", url: "https://docs.docker.com/get-started/", type: "Official Docs" },
+      { name: "Dockerfile Best Practices (Multi-stage & Non-root)", url: "https://docs.docker.com/build/building/best-practices/", type: "Best Practices" },
+      { name: "FastAPI in Containers — Official Docker Guide", url: "https://fastapi.tiangolo.com/deployment/docker/", type: "Framework Docs" },
+      { name: "OWASP Docker Security Cheat Sheet", url: "https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html", type: "Security" }
+    ]
+  },
+  {
+    id: "s12", kind: "DEVOPS", month: "Month 7", weeks: [27],
+    title: "Session 13 · Docker Networking, Volumes & Security",
+    topics: "Bridge, host & user-defined Docker networks; published ports vs target ports; Docker Compose multi-service stacks; named volumes vs bind mounts; container vulnerability scanning and operational runbooks.",
+    security: "Network isolation, read-only root filesystems, dropping Linux capabilities, Trivy vulnerability scanning, SBOM concepts and CI image gates.",
+    projects: [
+      "Two-service Docker Compose app with network diagram",
+      "Persistent-volume demo with backup/restore notes",
+      "Container security review and remediation report",
+      "CI workflow to test, build and scan an image",
+      "Container operations runbook for logs, health and cleanup"
+    ],
+    resources: [
+      { name: "Docker Networking Overview", url: "https://docs.docker.com/network/", type: "Official Docs" },
+      { name: "Docker Volumes & Persistent Data Docs", url: "https://docs.docker.com/storage/volumes/", type: "Official Docs" },
+      { name: "Docker Compose File Reference", url: "https://docs.docker.com/compose/compose-file/", type: "Reference" },
+      { name: "Trivy Container Vulnerability Scanner Docs", url: "https://trivy.dev/latest/", type: "DevSecOps Tool" }
+    ]
+  },
+  {
+    id: "s13", kind: "DEVOPS", month: "Month 7", weeks: [28],
+    title: "Session 14 · SonarQube, Quality Gates & SAST",
+    topics: "Code quality in operations (maintainability, reliability, security hotspots); static analysis (SAST) vs dynamic testing & test coverage; local SonarQube setup; quality profiles, rules and quality gates.",
+    security: "SAST concepts, secure coding rules, triaging false positives responsibly and tracking remediation evidence.",
+    projects: [
+      "SonarQube scan report for a Python project",
+      "Quality profile and gate design with rationale",
+      "Before/after refactoring case study",
+      "CI stage that enforces selected quality-gate conditions",
+      "Security finding remediation log with retest evidence"
+    ],
+    resources: [
+      { name: "SonarQube Official Documentation", url: "https://docs.sonarsource.com/sonarqube-server/", type: "Official Docs" },
+      { name: "SonarQube Quality Gates & Profiles Guide", url: "https://docs.sonarsource.com/sonarqube-server/latest/instance-administration/quality-gates/", type: "Governance" },
+      { name: "Bandit — Python AST Security Linter", url: "https://bandit.readthedocs.io/en/latest/", type: "Python SAST" },
+      { name: "OWASP Source Code Analysis Tools Overview", url: "https://owasp.org/www-community/Source_Code_Analysis_Tools", type: "Security" }
+    ]
+  },
+  {
+    id: "s14", kind: "DEVOPS", month: "Month 8", weeks: [29, 30],
+    title: "Session 15 · Jenkins CI/CD Pipelines",
+    topics: "CI/CD fundamentals & pipeline stages; Jenkins architecture & controller; declarative Jenkinsfile syntax; artifact versioning & retention; SCM polling, GitHub webhooks, Groovy basics & ML data validation pipelines.",
+    security: "Protecting CI credentials, trusted pipeline definitions, plugin governance, artifact checksum integrity and isolated build environments.",
+    projects: [
+      "Jenkins pipeline for Python linting and unit tests",
+      "Versioned build-artifact pipeline with changelog",
+      "Webhook-triggered lab pipeline and event-flow diagram",
+      "Docker build-and-test Jenkins pipeline",
+      "Mock ML workflow pipeline with validated input and packaged output"
+    ],
+    resources: [
+      { name: "Jenkins User Handbook: Pipeline Syntax", url: "https://www.jenkins.io/doc/book/pipeline/syntax/", type: "Official Docs" },
+      { name: "Jenkins Getting Started with Blue Ocean / Docker", url: "https://www.jenkins.io/doc/book/installing/docker/", type: "Lab Setup" },
+      { name: "Jenkins Securing Jenkins Guide", url: "https://www.jenkins.io/doc/book/security/", type: "Security Docs" },
+      { name: "GitHub Webhooks Developer Guide", url: "https://docs.github.com/en/webhooks", type: "Integration" }
+    ]
+  },
+  {
+    id: "s15", kind: "DEVOPS", month: "Month 8", weeks: [31, 32],
+    title: "Session 16 · Jenkins Agents, GitLab CI & GitHub Actions",
+    topics: "Jenkins controller-agent architecture, executors & ephemeral Kubernetes agents; GitLab CI/CD YAML pipelines; GitHub Actions workflows, jobs, runners & OIDC/secrets; multi-stage ML CI pipelines.",
+    security: "Runner isolation, least-privilege GITHUB_TOKEN permissions, untrusted fork pull-request boundaries, dependency provenance and secure CI triggers.",
+    projects: [
+      "GitLab CI pipeline for a sample Python repository",
+      "GitHub Actions workflow with least-privilege permissions",
+      "Jenkins dedicated-agent demonstration",
+      "Multi-stage ML pipeline architecture with artefact lineage",
+      "Hybrid Jenkins/GitHub Actions lab integration and teardown guide"
+    ],
+    resources: [
+      { name: "GitHub Actions Official Documentation", url: "https://docs.github.com/en/actions", type: "Official Docs" },
+      { name: "GitHub Actions Security Hardening Guide", url: "https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions", type: "Security Docs" },
+      { name: "GitLab CI/CD Pipeline Configuration Reference", url: "https://docs.gitlab.com/ee/ci/", type: "Official Docs" },
+      { name: "Jenkins Distributed Builds (Controller/Agent)", url: "https://www.jenkins.io/doc/book/using/using-agents/", type: "Architecture" }
+    ]
+  },
+  {
+    id: "s16", kind: "DEVOPS", month: "Month 9", weeks: [33, 34],
+    title: "Session 17 · Kubernetes Introduction & Local Cluster",
+    topics: "Why container orchestration; control plane architecture (API server, etcd, scheduler, controller manager) & worker nodes (kubelet, kube-proxy); Pods, Services, kubectl contexts, namespaces & local Minikube setup.",
+    security: "API server & etcd boundaries, namespace isolation, trusted container registries and safe local cluster experimentation.",
+    projects: [
+      "Minikube architecture and setup guide",
+      "Pod lifecycle and troubleshooting lab",
+      "Local-only service exposure demo",
+      "Kubernetes component diagram",
+      "kubectl operational cheat sheet"
+    ],
+    resources: [
+      { name: "Kubernetes Concepts: Cluster Architecture", url: "https://kubernetes.io/docs/concepts/architecture/", type: "Official Docs" },
+      { name: "Minikube Get Started Documentation", url: "https://minikube.sigs.k8s.io/docs/start/", type: "Local Lab" },
+      { name: "kubectl Quick Reference Cheat Sheet", url: "https://kubernetes.io/docs/reference/kubectl/quick-reference/", type: "Reference" },
+      { name: "Kubernetes Official Interactive Tutorials", url: "https://kubernetes.io/docs/tutorials/kubernetes-basics/", type: "Tutorial" }
+    ]
+  },
+  {
+    id: "s17", kind: "DEVOPS", month: "Month 9", weeks: [35, 36],
+    title: "Session 18 · Kubernetes Core Workloads & Rollouts",
+    topics: "Deployments, ReplicaSets & Services (ClusterIP, NodePort); ConfigMaps & Secrets; labels/selectors; rolling updates, rollbacks & blue/green strategies; readiness/liveness/startup probes; ResourceQuotas & sidecar pods.",
+    security: "Safe Secrets handling (avoiding plaintext manifests in Git), NetworkPolicies, Pod Security Context (runAsNonRoot), resource limits and safe rollbacks.",
+    projects: [
+      "Kubernetes deployment with replicas and service discovery",
+      "ConfigMap configuration demo without real credentials",
+      "Readiness/liveness probe comparison",
+      "Blue/green rollout and rollback demo",
+      "Multi-container sidecar with resource limits and pod security context"
+    ],
+    resources: [
+      { name: "Kubernetes Workloads: Deployments & ReplicaSets", url: "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/", type: "Official Docs" },
+      { name: "Configure Liveness, Readiness and Startup Probes", url: "https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/", type: "Lab Guide" },
+      { name: "Kubernetes ConfigMaps & Secrets Management", url: "https://kubernetes.io/docs/concepts/configuration/secret/", type: "Security Docs" },
+      { name: "Pod Security Standards & Context", url: "https://kubernetes.io/docs/concepts/security/pod-security-standards/", type: "Security" }
+    ]
+  },
+  {
+    id: "s18", kind: "DEVOPS", month: "Month 10", weeks: [37, 38],
+    title: "Session 19 · Kubernetes on AWS (EKS) & App Operations",
+    topics: "Amazon EKS managed control plane vs Minikube; managed node groups; IAM Roles for Service Accounts (IRSA); PersistentVolumes & PersistentVolumeClaims; Horizontal Pod Autoscaler (HPA) & microservice readiness.",
+    security: "Cluster endpoint access boundaries, IRSA least privilege, private subnets, encrypted EBS/EFS volumes, control-plane audit logs and cloud cost guardrails.",
+    projects: [
+      "EKS architecture and deployment plan with IAM boundaries",
+      "Local PV/PVC persistence lab",
+      "HPA scaling demo in Minikube",
+      "EKS operational runbook for access, logs and cost",
+      "Microservice deployment blueprint with health checks and persistent storage"
+    ],
+    resources: [
+      { name: "Amazon EKS User Guide: What is EKS?", url: "https://docs.aws.amazon.com/eks/latest/userguide/what-is-eks.html", type: "Official Docs" },
+      { name: "AWS EKS IAM Roles for Service Accounts (IRSA)", url: "https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html", type: "Security Docs" },
+      { name: "Kubernetes Persistent Volumes Documentation", url: "https://kubernetes.io/docs/concepts/storage/persistent-volumes/", type: "Official Docs" },
+      { name: "Horizontal Pod Autoscaling (HPA) Walkthrough", url: "https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale-walkthrough/", type: "Tutorial" }
+    ]
+  },
+  {
+    id: "s19", kind: "DEVOPS", month: "Month 10", weeks: [39, 40],
+    title: "Session 20 · Advanced Kubernetes (RBAC, Ingress, Helm & TLS)",
+    topics: "RBAC Roles, ClusterRoles, RoleBindings & ServiceAccounts; Ingress controllers (NGINX); Helm charts, values & releases; Service Mesh & Istio concepts; taints/tolerations, Pod Disruption Budgets & Cert-Manager TLS.",
+    security: "Least-privilege RBAC policies, ingress exposure controls, automated TLS certificate lifecycle, admission control concepts and workload hardening.",
+    projects: [
+      "Least-privilege RBAC demo in a dedicated namespace",
+      "Helm chart for a sample service with rollback notes",
+      "Local Ingress routing lab and TLS design",
+      "Lab-only certificate lifecycle architecture",
+      "Monolith vs microservices decision record"
+    ],
+    resources: [
+      { name: "Kubernetes Using RBAC Authorization", url: "https://kubernetes.io/docs/reference/access-authn-authz/rbac/", type: "Security Docs" },
+      { name: "Helm Official Chart & Template Guide", url: "https://helm.sh/docs/chart_template_guide/getting_started/", type: "Official Docs" },
+      { name: "Kubernetes Ingress & NGINX Controller Docs", url: "https://kubernetes.io/docs/concepts/services-networking/ingress/", type: "Networking" },
+      { name: "Cert-Manager Documentation (TLS Automation)", url: "https://cert-manager.io/docs/", type: "Security Tool" }
+    ]
+  },
+  {
+    id: "s20", kind: "DEVOPS", month: "Month 11", weeks: [41, 42],
+    title: "Session 21 · Getting Started with Ansible",
+    topics: "Configuration management concepts; push vs pull architecture; inventories, hosts, groups, ad-hoc commands & YAML playbooks; reusable roles, collections, variables, Ansible facts & idempotence.",
+    security: "SSH key-based authentication, strict host-key checking, privilege escalation (become) controls, inventory protection and secure baseline automation.",
+    projects: [
+      "Ansible inventory/playbook repo for disposable lab nodes",
+      "Idempotent package/configuration deployment",
+      "Reusable Ansible role with variables and facts",
+      "SSH and privilege-escalation security checklist",
+      "Ansible facts-based infrastructure report"
+    ],
+    resources: [
+      { name: "Ansible Documentation: Getting Started", url: "https://docs.ansible.com/ansible/latest/getting_started/index.html", type: "Official Docs" },
+      { name: "Ansible Playbooks & Idempotence Guide", url: "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_intro.html", type: "Official Guide" },
+      { name: "Ansible Roles Directory Layout & Best Practices", url: "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_reuse_roles.html", type: "Architecture" },
+      { name: "Ansible Connection & SSH Security Guide", url: "https://docs.ansible.com/ansible/latest/inventory_guide/connection_details.html", type: "Security" }
+    ]
+  },
+  {
+    id: "s21", kind: "DEVOPS", month: "Month 11", weeks: [43, 44],
+    title: "Session 22 · Automation with Ansible Playbooks & Vault",
+    topics: "Playbook tags & reusable task files; dynamic configuration with Jinja2 templates; encrypting secrets with Ansible Vault; change-triggered handlers/notifiers; multi-node lab cluster automation.",
+    security: "Ansible Vault encryption, secret rotation concepts, safe template rendering, automated patch compliance and configuration drift reporting.",
+    projects: [
+      "Jinja2-configured service deployment with validation",
+      "Ansible Vault demo using synthetic credentials",
+      "Handler-driven service update in a disposable VM",
+      "Repeatable multi-node local lab bootstrap playbook",
+      "Configuration compliance report"
+    ],
+    resources: [
+      { name: "Ansible Vault User Guide (Encrypting Secrets)", url: "https://docs.ansible.com/ansible/latest/vault_guide/index.html", type: "Security Docs" },
+      { name: "Ansible Templating with Jinja2", url: "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_templating.html", type: "Official Docs" },
+      { name: "Ansible Handlers: Running Operations on Change", url: "https://docs.ansible.com/ansible/latest/playbook_guide/playbooks_handlers.html", type: "Official Docs" },
+      { name: "Ansible Lint — Playbook Best Practices Scanner", url: "https://ansible.readthedocs.io/projects/lint/", type: "Quality Tool" }
+    ]
+  },
+  {
+    id: "s22", kind: "DEVOPS", month: "Month 12", weeks: [45, 46, 47],
+    title: "Session 23 · Terraform: Infrastructure as Code & State",
+    topics: "Declarative IaC principles; Terraform lifecycle (init, fmt, validate, plan, apply, destroy); providers, resources, data sources, variables, outputs & dependencies; remote state backends, locking & drift; VPC design.",
+    security: "IaC static scanning (Checkov/tfsec/Trivy), state-file sensitivity & encryption, secret-free plans, least-privilege deployment roles and strict teardown workflows.",
+    projects: [
+      "Terraform VPC design with CIDR and route-table rationale",
+      "Reusable Terraform module with validation",
+      "Plan-review and state-management lab",
+      "IaC security review and remediation report",
+      "Cost-aware Terraform deployment/teardown workflow"
+    ],
+    resources: [
+      { name: "HashiCorp Terraform Tutorials: AWS & Core Workflow", url: "https://developer.hashicorp.com/terraform/tutorials/aws-get-started", type: "Official Lab" },
+      { name: "Terraform Language Documentation (Variables, State)", url: "https://developer.hashicorp.com/terraform/language", type: "Official Docs" },
+      { name: "Terraform Remote State & S3 Backend Locking", url: "https://developer.hashicorp.com/terraform/language/backend/s3", type: "Architecture" },
+      { name: "Trivy / Checkov Terraform IaC Misconfiguration Scanning", url: "https://trivy.dev/latest/docs/scanner/misconfiguration/", type: "DevSecOps Tool" }
+    ]
+  },
+  {
+    id: "s23", kind: "DEVOPS", month: "Month 12", weeks: [48, 49, 50, 51, 52],
+    title: "Session 24 · Advanced Terraform, Prometheus, Grafana & Capstone",
+    topics: "Modular Terraform structure & workspaces; CIDR /16 dynamic subnet planning (cidrsubnet); FinOps tagging & drift alerts; Prometheus scraping, PromQL & alert rules; Grafana dashboards & MySQL/API observability.",
+    security: "Policy-as-code, cloud posture checks, security-event metrics, alert fatigue prevention, data minimisation and incident-ready observability dashboards.",
+    projects: [
+      "Reusable Terraform network module",
+      "Dynamic subnet plan from documented CIDR allocation",
+      "Prometheus/Grafana local monitoring stack",
+      "API observability dashboard for latency, traffic and errors",
+      "End-to-end capstone integrating Terraform, CI, containers, Kubernetes and monitoring"
+    ],
+    resources: [
+      { name: "Terraform Modules & cidrsubnet Function Docs", url: "https://developer.hashicorp.com/terraform/language/modules/develop", type: "Official Docs" },
+      { name: "Prometheus Official Getting Started & PromQL", url: "https://prometheus.io/docs/prometheus/latest/getting_started/", type: "Observability" },
+      { name: "Grafana Dashboards & Alerting Documentation", url: "https://grafana.com/docs/grafana/latest/dashboards/", type: "Observability" },
+      { name: "Google SRE Book: Monitoring Distributed Systems (Four Golden Signals)", url: "https://sre.google/sre-book/monitoring-distributed-systems/", type: "SRE Standard" }
+    ]
+  }
+];
+
+const allModules = [...pythonTopics, ...sessions];
+
+/**
+ * ============================================================================
+ * 2. BUILD 52-WEEK × 7-DAY DAILY SCHEDULE (SUNDAY–FRIDAY ACTIVE, SATURDAY OFF)
+ * ============================================================================
+ */
+const dayCadenceTemplates = [
+  {
+    dayName: "Sunday",
+    short: "SUN",
+    off: false,
+    focusTag: "CONCEPTUAL & ARCHITECTURE",
+    badgeColor: "cyan",
+    afternoonGoal: "Deep-read the primary documentation and map out mental models, diagrams, and core terminology.",
+    eveningGoal: "Write structured Feynman notes in Markdown and test basic interactive examples in your terminal.",
+    tasks: [
+      "Recall & Plan (30m): Review last week's summary and define today's conceptual milestone",
+      "Core Reading (60m): Read the linked official documentation & architectural guides",
+      "Guided Exploration (90m): Experiment with basic syntax/commands in a safe local environment",
+      "Evening Consolidation (60m): Create architecture notes & diagram without looking at references",
+      "Test & Commit (60m): Commit Markdown study notes to your Git learning journal"
+    ]
+  },
+  {
+    dayName: "Monday",
+    short: "MON",
+    off: false,
+    focusTag: "GUIDED LABS & SYNTAX",
+    badgeColor: "neon",
+    afternoonGoal: "Work step-by-step through official tutorials and reproduce every configuration or script cleanly.",
+    eveningGoal: "Break and fix your lab deliberately to understand error messages, edge cases, and logs.",
+    tasks: [
+      "Recall & Plan (30m): Write down 3 key concepts from Sunday from memory",
+      "Guided Lab Setup (60m): Follow official tutorial labs step-by-step",
+      "Hands-On Reproduction (90m): Rebuild the lab configuration without copy-pasting",
+      "Evening Troubleshooting (60m): Test invalid inputs/configs and inspect logs & exit codes",
+      "Test & Commit (60m): Push clean, commented lab code to GitHub"
+    ]
+  },
+  {
+    dayName: "Tuesday",
+    short: "TUE",
+    off: false,
+    focusTag: "NO-PEEK DRILLS & HARDENING",
+    badgeColor: "cyan",
+    afternoonGoal: "Repeat core commands, scripts, or manifests from scratch without referencing notes.",
+    eveningGoal: "Apply authorised grey-box security controls: input validation, least privilege, secret hygiene.",
+    tasks: [
+      "Recall & Plan (30m): Identify weak spots from Monday's lab session",
+      "Blind Drill (60m): Recreate the core workflow/script from a blank file",
+      "Security & Edge Cases (90m): Implement module security guardrails & boundary checks",
+      "Evening Mini-Build (60m): Complete Project Brief #1 or #2 from this module",
+      "Test & Commit (60m): Run linters/tests and document security considerations"
+    ]
+  },
+  {
+    dayName: "Wednesday",
+    short: "WED",
+    off: false,
+    focusTag: "PRACTICAL PROJECT BUILD I",
+    badgeColor: "neon",
+    afternoonGoal: "Architect and implement the primary hands-on portfolio project for this module.",
+    eveningGoal: "Add structured logging, error handling, CLI flags/variables, and clean modular structure.",
+    tasks: [
+      "Recall & Plan (30m): Draft project requirements, inputs, outputs, and file layout",
+      "Core Implementation (60m): Build the main engine/manifest/playbook of your project",
+      "Feature Expansion (90m): Integrate configuration files, error handling & logging",
+      "Evening Refinement (60m): Complete Project Brief #3 or #4 and test end-to-end",
+      "Test & Commit (60m): Push feature branch and review your own diff"
+    ]
+  },
+  {
+    dayName: "Thursday",
+    short: "THU",
+    off: false,
+    focusTag: "TESTING, AUTOMATION & DOCS",
+    badgeColor: "cyan",
+    afternoonGoal: "Write automated tests, dry-run checks, or validation pipelines for your project.",
+    eveningGoal: "Write a recruiter-grade README with setup instructions, architecture notes, and limitations.",
+    tasks: [
+      "Recall & Plan (30m): Audit project against edge cases and failure modes",
+      "Automated Testing (60m): Write unit tests, schema checks, or validation scripts",
+      "Integration & Polish (90m): Complete Project Brief #5 (flagship module deliverable)",
+      "Evening Documentation (60m): Write comprehensive README, usage examples & diagrams",
+      "Test & Commit (60m): Merge PR to main branch and verify clean repository state"
+    ]
+  },
+  {
+    dayName: "Friday",
+    short: "FRI",
+    off: false,
+    focusTag: "WEEKLY SYNTHESIS & CLEANUP",
+    badgeColor: "neon",
+    afternoonGoal: "Conduct a full weekly review, demo your working build, and destroy temporary cloud/VM resources.",
+    eveningGoal: "Publish a concise 'Build in Public' learning log and prepare Monday's workspace before Saturday off.",
+    tasks: [
+      "Recall & Plan (30m): Closed-book self-quiz covering all topics from this week",
+      "Portfolio Verification (60m): Verify all code runs cleanly in a fresh environment",
+      "Cost & Hygiene Audit (90m): Destroy disposable cloud/VM labs & scan for leaked secrets",
+      "Evening Retrospective (60m): Write weekly summary & LinkedIn/GitHub learning update",
+      "Shutdown Ritual (60m): Close open issues, back up progress JSON, prep for Saturday rest"
+    ]
+  },
+  {
+    dayName: "Saturday",
+    short: "SAT",
+    off: true,
+    focusTag: "OFF DAY · REST & RECHARGE",
+    badgeColor: "amber",
+    afternoonGoal: "Scheduled day off. Step away from screens, rest your mind, and consolidate long-term memory.",
+    eveningGoal: "No mandatory study blocks. Enjoy hobbies, exercise, and recharge for Sunday's new sprint.",
+    tasks: []
+  }
+];
+
+function build52Weeks() {
+  const weeks = [];
+  for (let w = 1; w <= 52; w++) {
+    const mod = allModules.find(m => m.weeks.includes(w)) || allModules[allModules.length - 1];
+    const spanIndex = mod.weeks.indexOf(w);
+    const totalSpan = mod.weeks.length;
+    const partLabel = totalSpan > 1 ? ` (Part ${spanIndex + 1} of ${totalSpan})` : "";
+
+    const days = dayCadenceTemplates.map((tpl, dIdx) => {
+      // Pick tailored project brief for active days
+      const projIdx = (spanIndex * 2 + dIdx) % mod.projects.length;
+      const featuredProject = mod.projects[projIdx];
+      return {
+        dayIndex: dIdx,
+        dayName: tpl.dayName,
+        short: tpl.short,
+        off: tpl.off,
+        focusTag: tpl.focusTag,
+        badgeColor: tpl.badgeColor,
+        afternoonGoal: tpl.afternoonGoal,
+        eveningGoal: tpl.eveningGoal,
+        featuredProject,
+        tasks: tpl.tasks
+      };
+    });
+
+    weeks.push({
+      weekNum: w,
+      month: mod.month,
+      moduleId: mod.id,
+      kind: mod.kind,
+      title: `Week ${String(w).padStart(2, "0")}${partLabel} · ${mod.title.replace(/^Week \d+ · |^Session \d+ · /, "")}`,
+      moduleTitle: mod.title,
+      topics: mod.topics,
+      security: mod.security,
+      projects: mod.projects,
+      resources: mod.resources,
+      days
+    });
+  }
+  return weeks;
+}
+
+const schedule52Weeks = build52Weeks();
+
+/**
+ * ============================================================================
+ * 3. CAPSTONES, CHECKPOINTS, TOOLS MATRIX & TOOLKIT RESOURCES
+ * ============================================================================
+ */
+const capstones = [
+  ["01", "Secure Cloud Landing Zone", "Design a learning AWS environment with segmented VPC subnets, IAM roles, MFA guidance, logging, encrypted storage, budget alarms and Terraform-managed resources.", "Python reporting · GitHub · networking · AWS IAM/VPC/EC2/S3/CloudWatch · Terraform."],
+  ["02", "DevSecOps Delivery Factory", "Build a sample Python API pipeline that tests, scans code and dependencies, builds a versioned image and publishes only from a trusted branch. Add quality gates and SBOM concepts.", "Python · Git · Docker · SonarQube · Jenkins/GitHub Actions · registry."],
+  ["03", "Kubernetes Platform with Guardrails", "Deploy a multi-service sample app to Minikube, with an optional EKS extension. Include namespaces, RBAC, limits, probes, Helm and lab TLS.", "Docker · Kubernetes · Helm · EKS concepts · IAM/IRSA · Ingress."],
+  ["04", "Infrastructure Compliance as Code", "Provision a disposable practice network with Terraform and automatically check risky defaults such as broad ingress, unencrypted storage or missing tags.", "Terraform · AWS · GitHub Actions · IaC scanning · networking."],
+  ["05", "Automated Linux Fleet Operations", "Use Ansible to configure disposable Linux nodes with a repeatable baseline, patch reporting, service configuration and monitoring setup.", "Linux · Bash · Python · SSH · Ansible · Git."],
+  ["06", "Cloud-Native Observability & Incident Readiness", "Instrument a sample API, collect Prometheus metrics, build Grafana dashboards for latency, traffic and errors, and write an incident runbook.", "FastAPI · Docker · Kubernetes · Prometheus · Grafana · alerting."],
+  ["07", "AI/ML Model Delivery & Data Governance", "Create a mock inference service and synthetic dataset workflow. Version artefacts with DVC, test, containerise, deploy and monitor latency/errors.", "Python · DVC · Docker · CI/CD · Kubernetes · S3 concepts · privacy."],
+  ["08", "Secure Backup & Disaster Recovery", "Build a lab backup workflow for sample data, automate verification, document retention/encryption, run a restore exercise and measure recovery objectives.", "Python · Bash · Linux · S3/EBS concepts · Terraform · Ansible."],
+  ["09", "Grey-Box Assessment of Your Own DevOps Demo", "Create a deliberately testable app in an isolated lab. Define scope, review configuration, assess safely, triage findings, fix them and publish a sanitised report.", "Threat modelling · OWASP guidance · Python · Docker · CI checks · Kubernetes RBAC."],
+  ["10", "End-to-End Platform Engineering Showcase", "Deliver a developer platform: repository template, CI pipeline, container build, Terraform environment, Ansible configuration, Kubernetes deployment, observability and security guardrails.", "All curriculum areas: Python, Git, Linux, networking, AWS, Docker, CI/CD, Kubernetes, Ansible and Terraform."]
+];
+
+const checkpoints = [
+  ["End of Month 2", "Write, test and explain small Python automation scripts; use Git basics and a virtual environment."],
+  ["End of Month 4", "Navigate Linux confidently, understand permissions/processes and write defensive shell scripts."],
+  ["End of Month 5", "Explain IP/CIDR/DNS basics and draw a secure introductory AWS network and EC2 design."],
+  ["End of Month 6", "Use Python to automate files and APIs; explain key AWS services and basic monitoring."],
+  ["End of Month 7", "Build and run container images, use volumes/networks and explain a CI workflow."],
+  ["End of Month 8", "Create a multi-stage CI pipeline and explain agents, artefacts, tests and quality gates."],
+  ["End of Month 9", "Deploy and inspect workloads on a local Kubernetes cluster."],
+  ["End of Month 10", "Explain EKS architecture and deploy a sample app with operational controls in a lab."],
+  ["End of Month 11", "Write idempotent Ansible playbooks and manage configuration securely."],
+  ["End of Month 12", "Describe and demonstrate an end-to-end DevOps workflow using IaC, CI/CD, containers, Kubernetes and observability."]
+];
+
+const toolsMatrix = [
+  ["Programming", "Python 3, VS Code, pip, venv", "pytest, requests, FastAPI, PyYAML"],
+  ["Version Control", "Git, GitHub", "Git LFS, DVC, GitLab"],
+  ["Linux", "Ubuntu, Bash, coreutils", "systemd, journalctl, awk/sed/grep"],
+  ["Networking", "iproute2, ping, dig, curl, ss", "VPC routing and cloud network tools"],
+  ["Cloud", "AWS account with MFA & billing alerts", "EC2, IAM, VPC, S3, CloudWatch, ECS, EKS"],
+  ["Containers", "Docker Engine / Docker Desktop", "Compose, registry, image scanning (Trivy)"],
+  ["CI/CD & Quality", "GitHub Actions", "Jenkins, GitLab CI, SonarQube"],
+  ["Orchestration", "Minikube, kubectl", "Helm, EKS, Ingress, Cert-Manager"],
+  ["Configuration / IaC", "Ansible, Terraform", "Ansible Vault, remote state and modules"],
+  ["Observability", "Prometheus, Grafana", "Alerting, exporters and service instrumentation"]
+];
+
+const resources = [
+  ["Python Official Documentation", "https://docs.python.org/3/", "Language tutorial, standard library and reference."],
+  ["Think Python, 3rd Edition", "https://greenteapress.com/wp/think-python-3rd-edition/", "Beginner-friendly conceptual textbook and exercises."],
+  ["Automate the Boring Stuff", "https://automatetheboringstuff.com/", "Practical Python automation examples."],
+  ["Pro Git Book", "https://git-scm.com/book/en/v2", "Git concepts, branching and workflows."],
+  ["GitHub Skills", "https://skills.github.com/", "Guided interactive GitHub exercises."],
+  ["Ubuntu Server Docs", "https://documentation.ubuntu.com/server/", "Linux administration and systemd services."],
+  ["GNU Bash Manual", "https://www.gnu.org/software/bash/manual/", "Shell scripting syntax and reference."],
+  ["Linux Journey", "https://linuxjourney.com/", "Structured Linux fundamentals practice."],
+  ["Cloudflare Learning Centre", "https://www.cloudflare.com/learning/", "Networking, DNS, TLS and web concepts."],
+  ["AWS Documentation", "https://docs.aws.amazon.com/", "Official cloud service documentation."],
+  ["AWS Well-Architected", "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html", "Cloud design, security and operational pillars."],
+  ["Docker Docs", "https://docs.docker.com/", "Images, containers, networks and volumes."],
+  ["SonarQube Docs", "https://docs.sonarsource.com/", "Static code analysis and quality gates."],
+  ["Jenkins Handbook", "https://www.jenkins.io/doc/", "Pipelines, agents and automation."],
+  ["GitHub Actions Docs", "https://docs.github.com/actions", "Workflow automation and OIDC permissions."],
+  ["Kubernetes Docs", "https://kubernetes.io/docs/home/", "Core concepts and cluster operations."],
+  ["Helm Docs", "https://helm.sh/docs/", "Kubernetes package management."],
+  ["Ansible Docs", "https://docs.ansible.com/", "Playbooks, roles and Ansible Vault."],
+  ["Terraform Docs", "https://developer.hashicorp.com/terraform/docs", "Infrastructure as Code and state."],
+  ["Prometheus Docs", "https://prometheus.io/docs/introduction/overview/", "Metrics collection and PromQL."],
+  ["Grafana Docs", "https://grafana.com/docs/", "Dashboards and alerting."],
+  ["OWASP ASVS", "https://owasp.org/www-project-application-security-verification-standard/", "Application security verification guidance."],
+  ["OWASP Juice Shop", "https://owasp.org/www-project-juice-shop/", "Intentionally vulnerable app for authorised local training."],
+  ["Trivy Security Scanner", "https://trivy.dev/latest/", "Container, filesystem and IaC vulnerability scanning."]
+];
+
+const linkedInItems = [
+  "Clear project name and one-sentence problem statement",
+  "Public repository contains no secrets, keys, or personal data",
+  "README includes setup, architecture, usage and known limitations",
+  "Include architecture diagram, automated tests and safe screenshots",
+  "Explain one technical challenge and how you diagnosed/solved it",
+  "Describe security scope, least-privilege IAM, and defensive controls",
+  "Write a concise LinkedIn engineering update linking to the repo"
+];
+
+/**
+ * ============================================================================
+ * 4. APPLICATION STATE & STORAGE MANAGEMENT
+ * ============================================================================
+ */
+const stateKey = "nightshift_52w_progress_v2";
+const defaultState = {
+  selectedWeek: 1,
+  selectedDay: 0, // 0 = Sunday ... 5 = Friday, 6 = Saturday (OFF)
+  monthTab: "all",
+  completedDays: {},   // e.g. "w1_d0": true
+  dayTasks: {},        // e.g. "w1_d0_t0": true
+  dayNotes: {},        // e.g. "w1_d0": "Markdown notes..."
+  customResources: {}, // e.g. "w1_d0": [{ name, url }]
+  modules: {},         // e.g. "p0": true
+  projects: {},        // e.g. "p0_0": true, "cap01": true
+  portfolio: {}        // e.g. "0": true
+};
+
+let state = (() => {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (raw) {
+      return { ...defaultState, ...JSON.parse(raw) };
+    }
+    // Migrate v1 progress if present
+    const v1 = localStorage.getItem("nightshift_progress_v1");
+    if (v1) {
+      const parsedV1 = JSON.parse(v1);
+      return {
+        ...defaultState,
+        modules: parsedV1.modules || {},
+        projects: parsedV1.projects || {},
+        portfolio: parsedV1.portfolio || {}
+      };
+    }
+  } catch (e) {
+    console.error("Failed to load local state:", e);
+  }
+  return { ...defaultState };
+})();
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify(state));
+  } catch (e) {
+    showToast("Warning: Browser storage quota reached.", "amber");
+  }
+  updateTelemetry();
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function showToast(msg, tone = "neon") {
+  const container = document.getElementById("toastContainer");
+  const el = document.createElement("div");
+  const borderClass = tone === "amber" ? "border-amber/50 text-amber" : "border-neon/50 text-neon";
+  el.className = `glass px-4 py-2.5 rounded-xl text-xs font-mono shadow-xl ${borderClass} transition-opacity duration-300`;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = "0";
+    setTimeout(() => el.remove(), 300);
+  }, 2600);
+}
+
+/**
+ * ============================================================================
+ * 5. POMODORO / DEEP-WORK STUDY TIMER
+ * ============================================================================
+ */
+let timerSeconds = 50 * 60;
+let timerInterval = null;
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+function updateTimerUI() {
+  document.getElementById("timerDisplay").textContent = formatTime(timerSeconds);
+}
+
+window.setTimerPreset = (minutes, label) => {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerSeconds = minutes * 60;
+  document.getElementById("timerModeLabel").textContent = label;
+  document.getElementById("timerToggleBtn").textContent = "START";
+  document.getElementById("timerStatus").textContent = "● READY";
+  updateTimerUI();
+};
+
+document.getElementById("timerToggleBtn").addEventListener("click", () => {
+  const btn = document.getElementById("timerToggleBtn");
+  const status = document.getElementById("timerStatus");
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    btn.textContent = "RESUME";
+    status.textContent = "● PAUSED";
+  } else {
+    btn.textContent = "PAUSE";
+    status.textContent = "● IN SESSION";
+    timerInterval = setInterval(() => {
+      if (timerSeconds > 0) {
+        timerSeconds--;
+        updateTimerUI();
+      } else {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        btn.textContent = "START";
+        status.textContent = "● BLOCK COMPLETE";
+        showToast("Study block complete! Log your progress or take a break.", "neon");
+      }
+    }, 1000);
+  }
+});
+
+document.getElementById("timerResetBtn").addEventListener("click", () => {
+  setTimerPreset(50, "BLOCK A: DEEP LEARNING (50m)");
+});
+
+/**
+ * ============================================================================
+ * 6. RENDER 52-WEEK & DAILY PLANNER (SATURDAYS OFF)
+ * ============================================================================
+ */
+function getWeekCompletionCount(weekNum) {
+  let count = 0;
+  for (let d = 0; d < 6; d++) { // 0..5 are Sun..Fri (6 active days)
+    if (state.completedDays[`w${weekNum}_d${d}`]) count++;
+  }
+  return count;
+}
+
+function renderMonthPills() {
+  const months = ["all", ...new Set(schedule52Weeks.map(w => w.month))];
+  const container = document.getElementById("monthPills");
+  container.innerHTML = months.map(m => {
+    const active = state.monthTab === m;
+    const label = m === "all" ? "ALL (52W)" : m.replace("Month ", "M");
+    return `<button onclick="selectMonthTab('${m}')" class="focus-ring px-2.5 py-1 rounded-md font-mono text-[11px] transition ${
+      active
+        ? "bg-neon text-ink font-semibold"
+        : "bg-panel2 text-muted hover:text-white border border-line"
+    }">${label}</button>`;
+  }).join("");
+}
+
+window.selectMonthTab = (m) => {
+  state.monthTab = m;
+  if (m !== "all") {
+    const firstWeek = schedule52Weeks.find(w => w.month === m);
+    if (firstWeek && schedule52Weeks[state.selectedWeek - 1].month !== m) {
+      state.selectedWeek = firstWeek.weekNum;
+    }
+  }
+  saveState();
+  renderPlanner();
+};
+
+function renderWeekSelector() {
+  const filtered = state.monthTab === "all"
+    ? schedule52Weeks
+    : schedule52Weeks.filter(w => w.month === state.monthTab);
+
+  const grid = document.getElementById("weekSelectorGrid");
+  grid.innerHTML = filtered.map(w => {
+    const isSelected = w.weekNum === state.selectedWeek;
+    const doneCount = getWeekCompletionCount(w.weekNum);
+    const isFull = doneCount === 6;
+
+    let styleClass = "bg-ink/60 border-line text-muted hover:border-cyan/50 hover:text-white";
+    if (isSelected) {
+      styleClass = "bg-neon/15 border-neon text-neon font-semibold shadow-glow";
+    } else if (isFull) {
+      styleClass = "bg-neon/5 border-neon/40 text-neon/90";
+    } else if (doneCount > 0) {
+      styleClass = "bg-cyan/10 border-cyan/30 text-cyan";
+    }
+
+    return `<button onclick="selectWeek(${w.weekNum})" class="focus-ring rounded-lg border px-2 py-1.5 text-left transition ${styleClass}">
+      <div class="flex items-center justify-between font-mono text-[11px]">
+        <span>W${String(w.weekNum).padStart(2, "0")}</span>
+        <span class="text-[10px]">${doneCount}/6</span>
+      </div>
+      <div class="h-1 bg-line/70 rounded-full mt-1 overflow-hidden">
+        <div class="h-full ${isFull ? "bg-neon" : "bg-cyan"}" style="width:${Math.round(doneCount / 6 * 100)}%"></div>
+      </div>
+    </button>`;
+  }).join("");
+}
+
+window.selectWeek = (weekNum) => {
+  state.selectedWeek = Math.max(1, Math.min(52, weekNum));
+  saveState();
+  renderPlanner();
+};
+
+window.selectDay = (dayIdx) => {
+  state.selectedDay = dayIdx;
+  saveState();
+  renderPlanner();
+};
+
+window.toggleDayComplete = (weekNum, dayIdx, checked) => {
+  const key = `w${weekNum}_d${dayIdx}`;
+  state.completedDays[key] = checked;
+
+  // Auto-check module complete if all 6 active days in its weeks are finished
+  const weekObj = schedule52Weeks[weekNum - 1];
+  const mod = allModules.find(m => m.id === weekObj.moduleId);
+  if (mod) {
+    const allModDaysDone = mod.weeks.every(wk => getWeekCompletionCount(wk) === 6);
+    if (allModDaysDone) {
+      state.modules[mod.id] = true;
+    }
+  }
+
+  saveState();
+  renderPlanner();
+  renderRoadmap();
+  if (checked) {
+    showToast(`Week ${String(weekNum).padStart(2, "0")} · ${weekObj.days[dayIdx].dayName} marked complete (+5 hrs)!`, "neon");
+  }
+};
+
+window.toggleDayTask = (key, checked) => {
+  state.dayTasks[key] = checked;
+  saveState();
+};
+
+window.saveDayNote = (key, val) => {
+  state.dayNotes[key] = val;
+  saveState();
+};
+
+window.addCustomResource = (e, dayKey) => {
+  e.preventDefault();
+  const titleInput = document.getElementById("customResTitle");
+  const urlInput = document.getElementById("customResUrl");
+  const name = titleInput.value.trim();
+  let url = urlInput.value.trim();
+  if (!name || !url) return;
+  if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+
+  if (!state.customResources[dayKey]) state.customResources[dayKey] = [];
+  state.customResources[dayKey].push({ name, url, type: "My Link" });
+  saveState();
+  renderPlanner();
+  showToast("Added custom study resource link to today's workspace.", "cyan");
+};
+
+window.removeCustomResource = (dayKey, idx) => {
+  if (state.customResources[dayKey]) {
+    state.customResources[dayKey].splice(idx, 1);
+    saveState();
+    renderPlanner();
+  }
+};
+
+function renderPlanner() {
+  renderMonthPills();
+  renderWeekSelector();
+
+  const weekObj = schedule52Weeks[state.selectedWeek - 1];
+  const doneCount = getWeekCompletionCount(weekObj.weekNum);
+
+  document.getElementById("activeWeekBadge").textContent = `WEEK ${String(weekObj.weekNum).padStart(2, "0")} · ${weekObj.month.toUpperCase()}`;
+  document.getElementById("activeModuleTag").textContent = `${weekObj.kind} TRACK · ${weekObj.moduleTitle.toUpperCase()}`;
+  document.getElementById("activeWeekTitle").textContent = weekObj.title;
+  document.getElementById("activeWeekSummary").textContent = weekObj.topics;
+  document.getElementById("weekProgressText").textContent = `${doneCount} / 6 DAYS`;
+  document.getElementById("weekProgressBar").style.width = `${Math.round(doneCount / 6 * 100)}%`;
+
+  // Render 7-Day Clickable Strip (Sun..Fri Active + Saturday OFF)
+  const dayTabs = document.getElementById("dayTabsContainer");
+  dayTabs.innerHTML = weekObj.days.map(d => {
+    const isSelected = state.selectedDay === d.dayIndex;
+    const isDone = !!state.completedDays[`w${weekObj.weekNum}_d${d.dayIndex}`];
+
+    if (d.off) {
+      return `<button onclick="selectDay(${d.dayIndex})" class="focus-ring rounded-xl p-3 text-left border transition ${
+        isSelected
+          ? "bg-amber/15 border-amber text-amber shadow-lg"
+          : "bg-ink/50 border-amber/25 text-amber/80 hover:border-amber/60"
+      }">
+        <div class="flex items-center justify-between font-mono text-xs">
+          <span class="font-bold">${d.short}</span>
+          <span class="px-1.5 py-0.5 rounded bg-amber/20 text-[10px]">OFF DAY</span>
+        </div>
+        <div class="text-xs font-medium mt-1.5">Saturday Rest</div>
+        <div class="text-[10px] opacity-80 mt-0.5">Recharge · 0 hrs</div>
+      </button>`;
+    }
+
+    let cardStyle = "bg-ink/60 border-line text-muted hover:border-cyan/50 hover:text-white";
+    if (isSelected) {
+      cardStyle = "bg-panel2 border-neon text-white shadow-glow";
+    } else if (isDone) {
+      cardStyle = "bg-neon/5 border-neon/35 text-white";
+    }
+
+    return `<button onclick="selectDay(${d.dayIndex})" class="focus-ring rounded-xl p-3 text-left border transition ${cardStyle}">
+      <div class="flex items-center justify-between font-mono text-xs">
+        <span class="${isSelected ? "text-neon font-bold" : "text-white font-semibold"}">${d.short}</span>
+        <span class="${isDone ? "text-neon" : "text-muted"} text-xs">${isDone ? "✔ DONE" : "5 HRS"}</span>
+      </div>
+      <div class="text-xs font-medium mt-1.5 truncate">${d.dayName}</div>
+      <div class="text-[10px] font-mono text-cyan/90 truncate mt-0.5">${d.focusTag.split(" ")[0]}</div>
+    </button>`;
+  }).join("");
+
+  // Render Active Day Workspace
+  const day = weekObj.days[state.selectedDay];
+  const dayKey = `w${weekObj.weekNum}_d${day.dayIndex}`;
+  const workspace = document.getElementById("dayDetailWorkspace");
+
+  if (day.off) {
+    workspace.innerHTML = `
+      <div class="rounded-2xl border border-amber/30 bg-amber/5 p-6 sm:p-8 text-center max-w-3xl mx-auto">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber/15 text-amber font-mono text-xs mb-3">
+          ☀ SCHEDULED SATURDAY OFF · WEEK ${String(weekObj.weekNum).padStart(2, "0")}
+        </div>
+        <h4 class="text-2xl font-semibold text-white">Rest, Disconnect & Consolidate Memory</h4>
+        <p class="text-sm text-muted leading-6 mt-3">
+          Sustainability beats burnout over a 52-week engineering mission. You have already put in up to <span class="text-white font-semibold">30 focused hours</span> across Sunday–Friday. Use Saturday to step away from terminals, exercise, spend time offline, and let your brain consolidate everything you built this week.
+        </p>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button onclick="selectDay(5)" class="focus-ring px-4 py-2 rounded-lg border border-line text-xs font-mono text-muted hover:text-white">◀ REVIEW FRIDAY RETROSPECTIVE</button>
+          ${weekObj.weekNum < 52 ? `<button onclick="selectWeek(${weekObj.weekNum + 1}); selectDay(0);" class="focus-ring px-4 py-2 rounded-lg bg-neon text-ink font-mono font-semibold text-xs hover:bg-[#b8ff50]">START WEEK ${String(weekObj.weekNum + 1).padStart(2, "0")} (SUNDAY) ▶</button>` : ""}
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const isDayDone = !!state.completedDays[dayKey];
+  const savedNote = state.dayNotes[dayKey] || "";
+  const userLinks = state.customResources[dayKey] || [];
+  const combinedResources = [...weekObj.resources, ...userLinks];
+
+  workspace.innerHTML = `
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-5">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-mono text-xs px-2.5 py-0.5 rounded bg-neon/15 text-neon border border-neon/30">${day.dayName.toUpperCase()} · ${day.focusTag}</span>
+          <span class="font-mono text-xs text-muted">TARGET: 5.0 HOURS (14:00–17:00 & 20:00–22:00)</span>
+        </div>
+        <h4 class="text-lg sm:text-xl font-semibold text-white mt-2">Daily Mission: ${esc(day.afternoonGoal)}</h4>
+      </div>
+
+      <label class="cursor-pointer flex items-center gap-2.5 px-4 py-2.5 rounded-xl border transition font-mono text-xs ${
+        isDayDone ? "bg-neon/15 border-neon text-neon font-semibold" : "bg-ink/70 border-line text-white hover:border-neon/50"
+      }">
+        <input type="checkbox" class="accent-[#9ef01a] w-4 h-4" ${isDayDone ? "checked" : ""} onchange="toggleDayComplete(${weekObj.weekNum}, ${day.dayIndex}, this.checked)">
+        <span>${isDayDone ? "DAY COMPLETED (5 HRS LOGGED)" : "MARK DAY COMPLETE"}</span>
+      </label>
+    </div>
+
+    <div class="grid lg:grid-cols-[1.15fr_.85fr] gap-5">
+      <!-- Left Column: Daily Action Checklist + Featured Hands-On Build + Security Lens -->
+      <div class="space-y-4">
+        <div class="rounded-xl bg-ink/60 border border-line p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono text-xs text-cyan">TODAY'S 5-HOUR EXECUTION CHECKLIST</span>
+            <span class="font-mono text-[11px] text-muted">TICK EACH BLOCK</span>
+          </div>
+          <div class="space-y-2.5">
+            ${day.tasks.map((task, tIdx) => {
+              const tKey = `${dayKey}_t${tIdx}`;
+              const tDone = !!state.dayTasks[tKey];
+              return `<label class="flex items-start gap-3 text-sm text-muted cursor-pointer hover:text-white transition">
+                <input type="checkbox" class="check mt-1 accent-[#9ef01a]" ${tDone ? "checked" : ""} onchange="toggleDayTask('${tKey}', this.checked)">
+                <span>${esc(task)}</span>
+              </label>`;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="rounded-xl bg-ink/60 border border-neon/25 p-4">
+            <div class="font-mono text-[11px] text-neon mb-1.5">TODAY'S HANDS-ON LAB / PROJECT FOCUS</div>
+            <p class="text-sm text-white font-medium leading-6">${esc(day.featuredProject)}</p>
+            <p class="text-xs text-muted mt-2">Evening Objective: ${esc(day.eveningGoal)}</p>
+          </div>
+
+          <div class="rounded-xl bg-ink/60 border border-cyan/25 p-4">
+            <div class="font-mono text-[11px] text-cyan mb-1.5">AUTHORISED GREY-BOX SECURITY LENS</div>
+            <p class="text-xs text-muted leading-5">${esc(weekObj.security)}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Curated Daily Learning Materials & Links + Personal Lab Journal -->
+      <div class="space-y-4">
+        <div class="rounded-xl bg-ink/60 border border-line p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="font-mono text-xs text-neon">LEARNING MATERIALS & DOC LINKS</span>
+            <span class="font-mono text-[11px] text-muted">${combinedResources.length} RESOURCES</span>
+          </div>
+          <div class="space-y-2">
+            ${weekObj.resources.map(r => `
+              <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-panel/90 border border-line/80 hover:border-cyan/50 transition group">
+                <div class="min-w-0">
+                  <div class="text-xs font-medium text-white group-hover:text-cyan truncate">${esc(r.name)}</div>
+                  <div class="text-[10px] font-mono text-muted truncate">${esc(new URL(r.url).hostname)}</div>
+                </div>
+                <span class="shrink-0 font-mono text-[10px] px-2 py-0.5 rounded bg-cyan/10 text-cyan border border-cyan/20">${esc(r.type)} ↗</span>
+              </a>
+            `).join("")}
+
+            ${userLinks.map((r, idx) => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-panel/90 border border-neon/30">
+                <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 group">
+                  <div class="text-xs font-medium text-neon group-hover:underline truncate">${esc(r.name)} ↗</div>
+                  <div class="text-[10px] font-mono text-muted truncate">${esc(r.url)}</div>
+                </a>
+                <button onclick="removeCustomResource('${dayKey}', ${idx})" title="Remove link" class="text-xs font-mono text-muted hover:text-amber px-1.5">✕</button>
+              </div>
+            `).join("")}
+          </div>
+
+          <!-- Add Custom Resource Link Form -->
+          <form onsubmit="addCustomResource(event, '${dayKey}')" class="mt-3 pt-3 border-t border-line/70 flex flex-col sm:flex-row gap-2">
+            <input id="customResTitle" required placeholder="Add resource title..." class="focus-ring bg-panel border border-line rounded-lg px-2.5 py-1.5 text-xs text-white flex-1">
+            <input id="customResUrl" required placeholder="https://..." class="focus-ring bg-panel border border-line rounded-lg px-2.5 py-1.5 text-xs text-white flex-1">
+            <button type="submit" class="focus-ring px-3 py-1.5 rounded-lg bg-cyan/15 border border-cyan/40 text-cyan font-mono text-xs hover:bg-cyan/25 transition shrink-0">+ ADD LINK</button>
+          </form>
+        </div>
+
+        <!-- Personal Daily Lab Journal -->
+        <div class="rounded-xl bg-ink/60 border border-line p-4">
+          <div class="flex items-center justify-between mb-2">
+            <label for="dayJournalBox" class="font-mono text-xs text-cyan">DAILY LAB JOURNAL & COMMAND NOTES</label>
+            <span class="font-mono text-[10px] text-muted">AUTO-SAVED</span>
+          </div>
+          <textarea id="dayJournalBox" rows="4" oninput="saveDayNote('${dayKey}', this.value)" placeholder="Log key commands, bugs fixed, architectural takeaways, or Git commit links for ${day.dayName}..." class="focus-ring w-full bg-panel border border-line rounded-lg p-3 text-xs text-white font-mono leading-5 placeholder:text-muted/60">${esc(savedNote)}</textarea>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+document.getElementById("prevWeekBtn").addEventListener("click", () => selectWeek(state.selectedWeek - 1));
+document.getElementById("nextWeekBtn").addEventListener("click", () => selectWeek(state.selectedWeek + 1));
+
+document.getElementById("jumpCurrentBtn").addEventListener("click", () => {
+  for (let w = 1; w <= 52; w++) {
+    for (let d = 0; d < 6; d++) {
+      if (!state.completedDays[`w${w}_d${d}`]) {
+        state.monthTab = "all";
+        state.selectedWeek = w;
+        state.selectedDay = d;
+        saveState();
+        renderPlanner();
+        document.getElementById("daily-planner").scrollIntoView({ behavior: "smooth" });
+        showToast(`Resumed at Week ${String(w).padStart(2, "0")} · ${schedule52Weeks[w - 1].days[d].dayName}`, "cyan");
+        return;
+      }
+    }
+  }
+  showToast("Incredible! All 312 active study days across 52 weeks are complete!", "neon");
+});
+
+/**
+ * ============================================================================
+ * 7. TELEMETRY, ROADMAP, CAPSTONES & TOOLKIT RENDERERS
+ * ============================================================================
+ */
+function updateTelemetry() {
+  const daysDone = Object.entries(state.completedDays).filter(([k, v]) => v && !k.endsWith("_d6")).length;
+  const totalActiveDays = 312; // 52 weeks * 6 study days (Saturdays off)
+  const hoursDone = daysDone * 5;
+
+  const doneModCount = Object.values(state.modules).filter(Boolean).length;
+  const pctMod = Math.round((doneModCount / 32) * 100);
+
+  const doneCapCount = capstones.filter(c => !!state.projects["cap" + c[0]]).length;
+  const totalProjChecked = Object.values(state.projects).filter(Boolean).length;
+  const moduleProjectsDone = Math.max(0, totalProjChecked - doneCapCount);
+
+  document.getElementById("statDaysDone").textContent = daysDone;
+  document.getElementById("statDaysBar").style.width = `${Math.round((daysDone / totalActiveDays) * 100)}%`;
+  document.getElementById("statHoursDone").textContent = hoursDone.toLocaleString();
+
+  document.getElementById("percent").textContent = pctMod + "%";
+  document.getElementById("overallBar").style.width = pctMod + "%";
+  document.getElementById("doneModules").textContent = doneModCount;
+  document.getElementById("doneProjects").textContent = moduleProjectsDone;
+  document.getElementById("doneCapstones").textContent = doneCapCount;
+}
+
+window.toggleProject = (id, v) => {
+  state.projects[id] = v;
+  saveState();
+};
+
+window.toggleModule = (id, v) => {
+  state.modules[id] = v;
+  saveState();
+  renderRoadmap();
+};
+
+window.jumpToModuleWeek = (weekNum) => {
+  state.monthTab = "all";
+  state.selectedWeek = weekNum;
+  state.selectedDay = 0;
+  saveState();
+  renderPlanner();
+  document.getElementById("daily-planner").scrollIntoView({ behavior: "smooth" });
+};
+
+function renderRoadmap() {
+  const q = document.getElementById("searchModules").value.toLowerCase();
+  const m = document.getElementById("monthFilter").value;
+
+  const filtered = allModules.filter(mod => {
+    const matchesMonth = m === "all" || mod.month === m;
+    const blob = `${mod.title} ${mod.month} ${mod.topics} ${mod.security} ${mod.projects.join(" ")}`.toLowerCase();
+    return matchesMonth && blob.includes(q);
+  });
+
+  document.getElementById("roadmapList").innerHTML = filtered.map(mod => {
+    const done = !!state.modules[mod.id];
+    const weekSpan = mod.weeks.length > 1
+      ? `WEEKS ${String(mod.weeks[0]).padStart(2, "0")}–${String(mod.weeks[mod.weeks.length - 1]).padStart(2, "0")}`
+      : `WEEK ${String(mod.weeks[0]).padStart(2, "0")}`;
+
+    return `<article class="glass rounded-2xl overflow-hidden">
+      <div class="p-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-xs font-mono text-cyan border border-cyan/25 bg-cyan/5 rounded-md px-2.5 py-1">${mod.kind}</span>
+          <div>
+            <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+              <span class="text-neon">${mod.month}</span>
+              <span class="text-muted">·</span>
+              <span class="text-cyan">${weekSpan}</span>
+            </div>
+            <h3 class="font-semibold text-white mt-1">${esc(mod.title)}</h3>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="jumpToModuleWeek(${mod.weeks[0]})" class="focus-ring text-xs font-mono px-3 py-1.5 rounded-lg border border-cyan/35 text-cyan hover:bg-cyan/15 transition">
+            OPEN DAILY SCHEDULE ↗
+          </button>
+          <label class="cursor-pointer flex items-center gap-2 text-xs font-mono ${done ? "text-neon" : "text-muted"}">
+            <input type="checkbox" class="accent-[#9ef01a] w-4 h-4" ${done ? "checked" : ""} onchange="toggleModule('${mod.id}', this.checked)">
+            MODULE COMPLETE
+          </label>
+        </div>
+      </div>
+
+      <div class="px-5 pb-5 grid lg:grid-cols-2 gap-4">
+        <div class="rounded-xl bg-ink/50 border border-line/60 p-4">
+          <div class="text-xs font-mono text-cyan mb-1.5">TOPICS TO MASTER</div>
+          <p class="text-sm text-muted leading-6">${esc(mod.topics)}</p>
+        </div>
+        <div class="rounded-xl bg-ink/50 border border-line/60 p-4">
+          <div class="text-xs font-mono text-neon mb-1.5">AUTHORISED GREY-BOX / DEFENSIVE SECURITY</div>
+          <p class="text-sm text-muted leading-6">${esc(mod.security)}</p>
+        </div>
+      </div>
+
+      <details class="border-t border-line">
+        <summary class="cursor-pointer px-5 py-3.5 text-sm font-semibold text-white hover:text-neon transition">
+          Five Portfolio Project Briefs & Official Links <span class="text-muted font-normal text-xs">· expand to tick off builds</span>
+        </summary>
+        <div class="px-5 pb-5 space-y-4">
+          <div class="grid md:grid-cols-2 gap-3">
+            ${mod.projects.map((p, i) => `
+              <label class="flex gap-3 items-start rounded-lg border border-line bg-ink/40 p-3 text-sm text-muted cursor-pointer hover:border-line/90">
+                <input class="check mt-1 accent-[#9ef01a]" type="checkbox" ${state.projects[mod.id + "_" + i] ? "checked" : ""} onchange="toggleProject('${mod.id}_${i}', this.checked)">
+                <span>${esc(p)}</span>
+              </label>
+            `).join("")}
+          </div>
+          <div class="flex flex-wrap gap-2 pt-2">
+            ${mod.resources.map(r => `
+              <a href="${r.url}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono px-3 py-1.5 rounded-lg bg-panel2 border border-line text-cyan hover:border-cyan/50 transition">
+                ${esc(r.name)} ↗
+              </a>
+            `).join("")}
+          </div>
+        </div>
+      </details>
+    </article>`;
+  }).join("") || '<div class="glass p-6 rounded-xl text-muted">No modules match your current search filter.</div>';
+
+  updateTelemetry();
+}
+
+function renderCapstones() {
+  document.getElementById("capstoneList").innerHTML = capstones.map(([n, t, d, s]) => `
+    <article class="glass rounded-2xl p-5 flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between">
+          <span class="font-mono text-neon text-xs">CAPSTONE ${n}</span>
+          <span class="text-cyan font-mono text-[11px] px-2 py-0.5 rounded bg-cyan/10">INTEGRATED SYSTEM</span>
+        </div>
+        <h3 class="font-semibold text-lg text-white mt-3">${esc(t)}</h3>
+        <p class="text-sm text-muted leading-6 mt-2">${esc(d)}</p>
+        <p class="text-xs text-muted leading-5 mt-4"><b class="text-white">Stack:</b> ${esc(s)}</p>
+      </div>
+      <div class="mt-4 pt-4 border-t border-line">
+        <label class="flex items-center gap-3 text-sm text-muted cursor-pointer">
+          <input class="check accent-[#9ef01a] w-4 h-4" type="checkbox" ${state.projects["cap" + n] ? "checked" : ""} onchange="toggleProject('cap${n}', this.checked)">
+          <span>Mark Capstone ${n} shipped & documented</span>
+        </label>
+      </div>
+    </article>
+  `).join("");
+}
+
+function renderPortfolioChecks() {
+  document.getElementById("portfolioChecks").innerHTML = linkedInItems.map((x, i) => `
+    <label class="flex items-start gap-3 text-sm text-muted cursor-pointer">
+      <input class="check mt-1 accent-[#9ef01a]" type="checkbox" ${state.portfolio[i] ? "checked" : ""} onchange="togglePortfolio(${i}, this.checked)">
+      <span>${esc(x)}</span>
+    </label>
+  `).join("");
+}
+
+window.togglePortfolio = (i, v) => {
+  state.portfolio[i] = v;
+  saveState();
+};
+
+function renderToolkit() {
+  document.getElementById("checkpointsGrid").innerHTML = checkpoints.map(([when, desc]) => `
+    <div class="rounded-xl bg-ink/60 border border-line/80 p-3.5">
+      <div class="font-mono text-xs text-neon font-semibold">${esc(when)}</div>
+      <p class="text-xs text-muted leading-5 mt-1.5">${esc(desc)}</p>
+    </div>
+  `).join("");
+
+  document.getElementById("toolsTableBody").innerHTML = toolsMatrix.map(([area, start, later]) => `
+    <tr>
+      <td class="py-2.5 pr-4 font-semibold text-white whitespace-nowrap">${esc(area)}</td>
+      <td class="py-2.5 pr-4 text-neon/90">${esc(start)}</td>
+      <td class="py-2.5 text-cyan/90">${esc(later)}</td>
+    </tr>
+  `).join("");
+
+  document.getElementById("resourceList").innerHTML = resources.map(([n, u, d]) => `
+    <a href="${u}" target="_blank" rel="noopener noreferrer" class="glass glass-hover rounded-xl p-4 transition block">
+      <div class="flex items-center justify-between gap-2">
+        <h4 class="font-semibold text-sm text-white">${esc(n)}</h4>
+        <span class="text-cyan">↗</span>
+      </div>
+      <p class="text-xs text-muted mt-1.5 leading-5">${esc(d)}</p>
+      <p class="text-[10px] font-mono text-cyan/80 mt-2.5 break-all">${esc(new URL(u).hostname)}</p>
+    </a>
+  `).join("");
+}
+
+/**
+ * ============================================================================
+ * 8. EXPORT / IMPORT JSON & CUSTOM MODAL CONFIRMATION
+ * ============================================================================
+ */
+document.getElementById("exportBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `nightshift-lab-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Exported progress & lab journal JSON backup.", "cyan");
+});
+
+document.getElementById("importInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const imported = JSON.parse(ev.target.result);
+      state = { ...defaultState, ...imported };
+      saveState();
+      renderPlanner();
+      renderRoadmap();
+      renderCapstones();
+      renderPortfolioChecks();
+      showToast("Successfully restored progress from JSON backup!", "neon");
+    } catch (err) {
+      showToast("Invalid JSON backup file.", "amber");
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = "";
+});
+
+// Custom Modal Reset (Replaces native confirm())
+const confirmModal = document.getElementById("confirmModal");
+document.getElementById("resetBtn").addEventListener("click", () => {
+  document.getElementById("confirmTitle").textContent = "Reset All Local Progress?";
+  document.getElementById("confirmMessage").textContent = "This will clear all completed days, module checkboxes, custom links, and journal entries stored in this browser. Export a JSON backup first if you want to keep a copy.";
+  confirmModal.classList.remove("hidden");
+  confirmModal.classList.add("flex");
+});
+
+document.getElementById("confirmCancel").addEventListener("click", () => {
+  confirmModal.classList.add("hidden");
+  confirmModal.classList.remove("flex");
+});
+
+document.getElementById("confirmOk").addEventListener("click", () => {
+  state = { ...defaultState };
+  saveState();
+  renderPlanner();
+  renderRoadmap();
+  renderCapstones();
+  renderPortfolioChecks();
+  confirmModal.classList.add("hidden");
+  confirmModal.classList.remove("flex");
+  showToast("All progress reset to Day 1.", "amber");
+});
+
+// Populate Month Filter Dropdown
+document.getElementById("monthFilter").innerHTML += [...new Set(allModules.map(m => m.month))]
+  .map(m => `<option value="${m}">${m}</option>`).join("");
+
+document.getElementById("searchModules").addEventListener("input", renderRoadmap);
+document.getElementById("monthFilter").addEventListener("change", renderRoadmap);
+
+// Initial Render
+renderPlanner();
+renderRoadmap();
+renderCapstones();
+renderPortfolioChecks();
+renderToolkit();
+updateTelemetry();
+</script>
+</body>
+</html>
